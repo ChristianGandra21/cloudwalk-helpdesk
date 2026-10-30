@@ -57,6 +57,22 @@ services:
         condition: service_healthy
     restart: "no"
 
+  migrate:
+    build:
+      context: ./backend
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-only-change-before-deployment}
+      POSTGRES_DB: ${POSTGRES_DB:-helpdesk}
+      POSTGRES_USER: ${POSTGRES_USER:-helpdesk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
   redpanda-console:
     image: docker.redpanda.com/redpandadata/console:v3.13.1
     environment:
@@ -90,12 +106,33 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       REDPANDA_BROKERS: redpanda:9092
-    command: ["sh", "-c", "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"]
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      broker-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  outbox-relay:
+    build:
+      context: ./backend
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-only-change-before-deployment}
+      POSTGRES_DB: ${POSTGRES_DB:-helpdesk}
+      POSTGRES_USER: ${POSTGRES_USER:-helpdesk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      REDPANDA_BROKERS: redpanda:9092
+    command: ["python", "manage.py", "publish_outbox"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
       broker-init:
         condition: service_completed_successfully
     restart: unless-stopped
@@ -112,8 +149,11 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       REDPANDA_BROKERS: redpanda:9092
+      ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-deterministic}
     command: ["python", "manage.py", "consume_events"]
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       broker-init:
         condition: service_completed_successfully
     restart: unless-stopped
