@@ -19,7 +19,7 @@ O primeiro start cria os tópicos `helpdesk.incoming`, `helpdesk.outgoing` e `he
 2. Em uma transação PostgreSQL, salva conversa, mensagem recebida, auditoria e evento de outbox.
 3. O serviço `outbox-relay` publica eventos pendentes no Redpanda e marca publicação após confirmação do broker.
 4. O worker valida o evento, gera uma resposta determinística e registra resposta, auditoria e `ProcessedEvent` na mesma transação.
-5. O offset Kafka só é confirmado após sucesso no banco. Eventos inválidos vão para `helpdesk.dead-letter`; falhas transitórias são tentadas novamente.
+5. O worker usa Groq Chat Completions quando `GROQ_API_KEY` está configurada. Se a chave estiver ausente, a API falhar ou atingir o timeout, responde pelo provedor determinístico local e registra o modo/falha na auditoria. O offset Kafka só é confirmado após sucesso no banco. Eventos inválidos vão para `helpdesk.dead-letter`; falhas transitórias são tentadas novamente.
 6. O Next.js consulta a lista e linha do tempo e envia dados pelo proxy de API.
 
 O relay pode publicar um evento novamente se falhar depois do ACK do broker e antes de atualizar o banco; a chave de evento persistida em `ProcessedEvent` evita uma segunda resposta. A garantia de deduplicação vale para as respostas produzidas por este worker, não para futuras integrações externas de canal.
@@ -56,7 +56,23 @@ O perfil é criado automaticamente para novos usuários e pode ser configurado e
 
 Este ambiente ainda usa dados fictícios e não se conecta a WhatsApp, e-mail ou provedor real. A tela de entrada simulada e a classificação por palavras-chave não substituem uma integração de canal ou classificação semântica; prioridade também é heurística. Configure `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS` e `CSRF_TRUSTED_ORIGINS` antes de qualquer implantação fora da máquina local. Política de retenção/LGPD e métricas de carga ainda precisam ser definidas.
 
-As respostas do agente usam regras determinísticas em `backend/core/agents.py`, por trás do contrato `Responder`. `ASSISTANT_PROVIDER` seleciona o provedor; por enquanto, somente `deterministic` está disponível. Um adaptador LLM poderá implementar o mesmo contrato em etapa posterior.
+As respostas usam o adaptador `Responder` em `backend/core/agents.py`. `ASSISTANT_PROVIDER=groq` seleciona a API compatível com OpenAI da Groq; o padrão é `openai/gpt-oss-20b`, ajustável por `GROQ_MODEL`. A chave é lida somente pelo worker a partir de `GROQ_API_KEY`, no arquivo `.env` ignorado pelo Git. Configure a chave, por exemplo, copiando `.env.example` e preenchendo esse campo. `GROQ_TIMEOUT_SECONDS` limita a espera. Sem chave, em caso de falha HTTP, limite de uso ou timeout, o fluxo permanece disponível com resposta determinística e grava o motivo resumido na auditoria. O código não registra chave, prompt ou texto enviado à Groq.
+
+O agente LLM só redige respostas. A triagem, prioridade, roteamento e transferência humana continuam determinísticos; o modelo não recebe ferramentas para consultar ou alterar contas. Este protótipo deve usar apenas conversas sintéticas. A Groq documenta uma camada gratuita com limites que variam por conta; a página do modelo também publica preço por token para `openai/gpt-oss-20b` em planos pagos, então confira o Console e os limites atuais antes de ampliar o uso. [Limites Groq](https://console.groq.com/docs/rate-limits) · [Modelo GPT OSS 20B](https://console.groq.com/docs/model/openai/gpt-oss-20b).
+
+## Experimento de carga local
+
+O próximo ensaio mede o fluxo assíncrono completo com dados sintéticos: gravação na outbox/PostgreSQL, publicação no Redpanda, processamento pelo worker e resposta persistida. Ele não mede capacidade da API da Groq nem representa uma estimativa de produção.
+
+1. No `.env`, defina `ASSISTANT_PROVIDER=deterministic`.
+2. Recrie os serviços para garantir que o worker carregue essa configuração: `docker compose up -d --build --force-recreate backend worker outbox-relay`.
+3. Rode `docker compose exec backend python manage.py run_load_experiment --messages 25 --concurrency 4 --timeout 120`.
+
+O comando informa mensagens por segundo no enfileiramento e no fluxo completo, latência mediana e p95, respostas recebidas e timeouts. Por padrão, apaga os registros locais criados quando todas as respostas chegam; o histórico de eventos no tópico Redpanda pode permanecer. Use `--keep-data` para manter as conversas sintéticas e inspecioná-las. Em caso de timeout, os registros permanecem para diagnóstico. O comando aceita até 500 mensagens e 16 operações concorrentes. Para uma execução Groq depois do ensaio, volte `ASSISTANT_PROVIDER=groq` no `.env` e recrie backend e worker.
+
+Registre no relatório da equipe a data, quantidade de mensagens, concorrência, configuração da máquina/containers, saída do comando e limitações. Uma única execução local é uma medição exploratória; repita cargas em múltiplos níveis, compare resultados e monitore limites antes de qualquer conclusão de capacidade.
+
+O relatório do ensaio executado neste protótipo está em [docs/experimento-carga-2026-10-30.md](docs/experimento-carga-2026-10-30.md).
 
 ## Comandos úteis
 

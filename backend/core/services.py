@@ -104,7 +104,7 @@ def process_incoming_event(event):
     with transaction.atomic():
         if ProcessedEvent.objects.filter(pk=event_id).exists():
             return False
-        conversation = Conversation.objects.select_for_update().select_related("assigned_queue").get(pk=conversation_id)
+        conversation = Conversation.objects.select_for_update(of=("self",)).select_related("assigned_queue").get(pk=conversation_id)
         if not Message.objects.filter(pk=message_id, conversation=conversation).exists():
             raise ValueError("A mensagem referenciada não pertence à conversa.")
         if conversation.assigned_to == Conversation.Assignee.HUMAN:
@@ -154,6 +154,7 @@ def process_incoming_event(event):
                 "message_id": str(response.id),
                 "source_event_id": str(event_id),
                 "mode": responder.mode,
+                **getattr(responder, "audit_metadata", {}),
             },
         )
         ProcessedEvent.objects.create(id=event_id)
@@ -191,7 +192,7 @@ def handoff_summary(context, reason):
 
 def request_handoff(*, conversation_id, reason=""):
     with transaction.atomic():
-        conversation = Conversation.objects.select_for_update().select_related("assigned_queue").get(pk=conversation_id)
+        conversation = Conversation.objects.select_for_update(of=("self",)).select_related("assigned_queue").get(pk=conversation_id)
         if conversation.status == Conversation.Status.RESOLVED:
             raise ValueError("A conversa já foi resolvida.")
         if conversation.assigned_to == Conversation.Assignee.HUMAN:
