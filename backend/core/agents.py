@@ -5,7 +5,7 @@ from typing import Protocol
 class Responder(Protocol):
     mode: str
 
-    def respond(self, content: str) -> str: ...
+    def respond(self, content: str, *, context: dict | None = None) -> str: ...
 
 
 class DeterministicResponder:
@@ -13,7 +13,7 @@ class DeterministicResponder:
 
     mode = "deterministic"
 
-    def respond(self, content: str) -> str:
+    def respond(self, content: str, *, context: dict | None = None) -> str:
         text = content.casefold()
         if any(term in text for term in ("saldo", "limite", "extrato")):
             return "Posso ajudar com informações de saldo e limite. Este é um atendimento simulado; nenhuma conta real foi consultada."

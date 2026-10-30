@@ -96,46 +96,68 @@ def enqueue_incoming_message(*, content, idempotency_key, customer_name=None, br
 
 
 def process_incoming_event(event):
-    """Apply an incoming event once; the DB transaction is the idempotency boundary."""
+    """Apply an incoming event once and keep response generation outside DB locks."""
     event_id = uuid.UUID(event["event_id"])
     conversation_id = uuid.UUID(event["conversation_id"])
     message_id = uuid.UUID(event["message_id"])
-    try:
-        with transaction.atomic():
-            if ProcessedEvent.objects.filter(pk=event_id).exists():
-                return False
-            conversation = Conversation.objects.select_for_update().get(pk=conversation_id)
-            if not Message.objects.filter(pk=message_id, conversation=conversation).exists():
-                raise ValueError("A mensagem referenciada não pertence à conversa.")
-            if conversation.assigned_to == Conversation.Assignee.HUMAN:
-                AuditEntry.objects.create(
-                    conversation=conversation,
-                    action="assistant.skipped_human_assignment",
-                    details={"source_event_id": str(event_id)},
-                )
-                ProcessedEvent.objects.create(id=event_id)
-                return False
-            responder = get_responder()
-            reply = responder.respond(event["content"])
-            response = Message.objects.create(
-                conversation=conversation,
-                direction=Message.Direction.OUTGOING,
-                author=Message.Author.ASSISTANT,
-                content=reply,
-            )
-            conversation.save(update_fields=["updated_at"])
-            AuditEntry.objects.create(
-                conversation=conversation,
-                action="assistant.replied",
-                details={"message_id": str(response.id), "source_event_id": str(event_id), "mode": responder.mode},
-            )
-            ProcessedEvent.objects.create(id=event_id)
-        return True
-    except IntegrityError:
-        # Another worker may have completed the same event during a rebalance.
+
+    with transaction.atomic():
         if ProcessedEvent.objects.filter(pk=event_id).exists():
             return False
-        raise
+        conversation = Conversation.objects.select_for_update().select_related("assigned_queue").get(pk=conversation_id)
+        if not Message.objects.filter(pk=message_id, conversation=conversation).exists():
+            raise ValueError("A mensagem referenciada não pertence à conversa.")
+        if conversation.assigned_to == Conversation.Assignee.HUMAN:
+            AuditEntry.objects.create(
+                conversation=conversation,
+                action="assistant.skipped_human_assignment",
+                details={"source_event_id": str(event_id)},
+            )
+            ProcessedEvent.objects.create(id=event_id)
+            return False
+        context = {
+            "brand": conversation.brand,
+            "category": conversation.category,
+            "queue": conversation.assigned_queue.name if conversation.assigned_queue_id else None,
+            "messages": list(conversation.messages.order_by("-created_at").values("author", "content")[:10]),
+        }
+        context["messages"].reverse()
+
+    responder = get_responder()
+    reply = responder.respond(event["content"], context=context)
+
+    with transaction.atomic():
+        if ProcessedEvent.objects.filter(pk=event_id).exists():
+            return False
+        conversation = Conversation.objects.select_for_update().get(pk=conversation_id)
+        if conversation.assigned_to == Conversation.Assignee.HUMAN:
+            AuditEntry.objects.create(
+                conversation=conversation,
+                action="assistant.skipped_human_assignment",
+                details={"source_event_id": str(event_id)},
+            )
+            ProcessedEvent.objects.create(id=event_id)
+            return False
+        if not Message.objects.filter(pk=message_id, conversation=conversation).exists():
+            raise ValueError("A mensagem referenciada não pertence à conversa.")
+        response = Message.objects.create(
+            conversation=conversation,
+            direction=Message.Direction.OUTGOING,
+            author=Message.Author.ASSISTANT,
+            content=reply,
+        )
+        conversation.save(update_fields=["updated_at"])
+        AuditEntry.objects.create(
+            conversation=conversation,
+            action="assistant.replied",
+            details={
+                "message_id": str(response.id),
+                "source_event_id": str(event_id),
+                "mode": responder.mode,
+            },
+        )
+        ProcessedEvent.objects.create(id=event_id)
+    return True
 
 
 def build_handoff_context(conversation):
