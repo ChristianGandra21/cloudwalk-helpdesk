@@ -1,6 +1,31 @@
 import uuid
 
 from django.db import models
+from django.db.models import Q
+from django.core.validators import MaxValueValidator, MinValueValidator
+
+
+class Queue(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=120, unique=True)
+    brand = models.CharField(max_length=100, blank=True, help_text="Em branco corresponde a qualquer marca.")
+    team = models.CharField(max_length=120)
+    category = models.CharField(max_length=40, blank=True, help_text="Em branco corresponde a qualquer categoria.")
+    min_priority = models.PositiveSmallIntegerField(default=1, validators=[MinValueValidator(1), MaxValueValidator(5)])
+    max_priority = models.PositiveSmallIntegerField(default=5, validators=[MinValueValidator(1), MaxValueValidator(5)])
+    routing_order = models.PositiveIntegerField(default=100)
+    active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["routing_order", "name"]
+        constraints = [
+            models.CheckConstraint(condition=Q(min_priority__lte=models.F("max_priority")), name="queue_priority_range_valid"),
+        ]
+
+    def __str__(self):
+        return self.name
 
 
 class Conversation(models.Model):
@@ -12,12 +37,23 @@ class Conversation(models.Model):
     class Status(models.TextChoices):
         OPEN = "open", "Aberta"
         WAITING = "waiting", "Aguardando cliente"
+        ESCALATED = "escalated", "Aguardando analista"
+        HUMAN_ACTIVE = "human_active", "Em atendimento humano"
         RESOLVED = "resolved", "Resolvida"
+
+    class Assignee(models.TextChoices):
+        ASSISTANT = "assistant", "Agente simulado"
+        HUMAN = "human", "Analista humano"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     customer_name = models.CharField(max_length=120)
+    brand = models.CharField(max_length=100, default="CloudWalk")
     channel = models.CharField(max_length=20, choices=Channel.choices, default=Channel.WEB)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
+    category = models.CharField(max_length=40, default="other")
+    priority = models.PositiveSmallIntegerField(default=3, validators=[MinValueValidator(1), MaxValueValidator(5)])
+    assigned_to = models.CharField(max_length=12, choices=Assignee.choices, default=Assignee.ASSISTANT)
+    assigned_queue = models.ForeignKey(Queue, related_name="conversations", null=True, blank=True, on_delete=models.SET_NULL)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -29,10 +65,18 @@ class Message(models.Model):
     class Direction(models.TextChoices):
         INCOMING = "incoming", "Recebida"
         OUTGOING = "outgoing", "Enviada"
+        SYSTEM = "system", "Sistema"
+
+    class Author(models.TextChoices):
+        CUSTOMER = "customer", "Cliente"
+        ASSISTANT = "assistant", "Agente simulado"
+        ANALYST = "analyst", "Analista"
+        SYSTEM = "system", "Sistema"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     conversation = models.ForeignKey(Conversation, related_name="messages", on_delete=models.CASCADE)
     direction = models.CharField(max_length=12, choices=Direction.choices)
+    author = models.CharField(max_length=12, choices=Author.choices, default=Author.CUSTOMER)
     content = models.TextField(max_length=4000)
     idempotency_key = models.UUIDField(null=True, blank=True, unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -58,6 +102,33 @@ class OutboxEvent(models.Model):
 class ProcessedEvent(models.Model):
     id = models.UUIDField(primary_key=True, editable=False)
     processed_at = models.DateTimeField(auto_now_add=True)
+
+
+class Handoff(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pendente"
+        ACCEPTED = "accepted", "Assumido"
+        COMPLETED = "completed", "Concluído"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    conversation = models.ForeignKey(Conversation, related_name="handoffs", on_delete=models.CASCADE)
+    summary = models.TextField()
+    context = models.JSONField(default=dict)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
+    claimed_by = models.CharField(max_length=120, blank=True)
+    requested_at = models.DateTimeField(auto_now_add=True)
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-requested_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["conversation"],
+                condition=Q(status__in=["pending", "accepted"]),
+                name="one_active_handoff_per_conversation",
+            ),
+        ]
 
 
 class AuditEntry(models.Model):

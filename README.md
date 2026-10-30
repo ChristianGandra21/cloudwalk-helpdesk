@@ -34,9 +34,15 @@ O relay pode publicar um evento novamente se falhar depois do ACK do broker e an
 - `redpanda`: broker Kafka compatível para desenvolvimento.
 - `redpanda-console`: inspeção visual dos tópicos.
 
-## Limites deste primeiro fluxo
+## Filas e escala humana
 
-Este ambiente usa dados fictícios, não possui login/perfis/autorização e não se conecta a WhatsApp, e-mail ou provedor real. As opções de canal são apenas rótulos de simulação. Ainda faltam configuração de filas e roteamento, handoff humano, gestão multi-marca, controles de acesso, integrações reais, política de retenção/LGPD e métricas operacionais. A tela registra auditoria, mas exibe os dados de todas as conversas sem segmentação por fila. Não exponha este protótipo à internet nem use dados reais até esses controles estarem implementados.
+A tela `/queues` permite criar, editar, pausar e reativar filas. Cada regra aceita marca e categoria específicas ou coringas, equipe, faixa de prioridade e ordem. A triagem inicial classifica por palavras-chave e escolhe a primeira regra ativa compatível. Uma regra geral pré-configurada recebe casos que não correspondem a regras específicas.
+
+Na conversa, a operação pode transferir o atendimento para análise humana. O sistema salva resumo, marca, canal, categoria, prioridade e até 30 mensagens de contexto no handoff, preservando o histórico original. A tela `/analyst` lista escalas pendentes e assumidas; o analista simulado pode assumir, responder e concluir. Depois da transferência, o worker registra a mensagem recebida, mas não gera resposta automática.
+
+## Limites deste fluxo
+
+Este ambiente usa dados fictícios, não possui login/perfis/autorização e não se conecta a WhatsApp, e-mail ou provedor real. As opções de canal e o analista são simulações. A triagem por palavras-chave não substitui classificação semântica e pode encaminhar incorretamente; a prioridade é heurística. A tela de operação ainda exibe dados de todas as conversas sem segmentação por permissões. Faltam autenticação/autorização, gestão completa multi-marca, integrações reais, política de retenção/LGPD e métricas de carga. Não exponha este protótipo à internet nem use dados reais até esses controles estarem implementados.
 
 As respostas do agente usam regras determinísticas em `backend/core/agents.py`, por trás do contrato `Responder`. `ASSISTANT_PROVIDER` seleciona o provedor; por enquanto, somente `deterministic` está disponível. Um adaptador LLM poderá implementar o mesmo contrato em etapa posterior.
 

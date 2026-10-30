@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from core.models import AuditEntry, Conversation, Message, OutboxEvent, ProcessedEvent
+from core.models import AuditEntry, Conversation, Handoff, Message, OutboxEvent, ProcessedEvent, Queue
 
 
 class MessageInline(admin.TabularInline):
@@ -11,9 +11,9 @@ class MessageInline(admin.TabularInline):
 
 @admin.register(Conversation)
 class ConversationAdmin(admin.ModelAdmin):
-    list_display = ("id", "customer_name", "channel", "status", "updated_at")
-    list_filter = ("channel", "status")
-    search_fields = ("customer_name", "id")
+    list_display = ("id", "customer_name", "brand", "assigned_queue", "priority", "assigned_to", "status", "updated_at")
+    list_filter = ("brand", "channel", "status", "assigned_to", "priority")
+    search_fields = ("customer_name", "brand", "id")
     inlines = (MessageInline,)
 
 
@@ -45,6 +45,26 @@ class OutboxEventAdmin(admin.ModelAdmin):
 class ProcessedEventAdmin(admin.ModelAdmin):
     list_display = ("id", "processed_at")
     readonly_fields = ("id", "processed_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Queue)
+class QueueAdmin(admin.ModelAdmin):
+    list_display = ("name", "brand", "team", "category", "min_priority", "max_priority", "routing_order", "active")
+    list_filter = ("active", "brand", "team", "category")
+    search_fields = ("name", "brand", "team", "category")
+
+
+@admin.register(Handoff)
+class HandoffAdmin(admin.ModelAdmin):
+    list_display = ("conversation", "status", "claimed_by", "requested_at")
+    list_filter = ("status",)
+    readonly_fields = ("id", "conversation", "summary", "context", "status", "claimed_by", "requested_at", "claimed_at", "completed_at")
 
     def has_add_permission(self, request):
         return False
