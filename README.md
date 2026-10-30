@@ -38,11 +38,23 @@ O relay pode publicar um evento novamente se falhar depois do ACK do broker e an
 
 A tela `/queues` permite criar, editar, pausar e reativar filas. Cada regra aceita marca e categoria específicas ou coringas, equipe, faixa de prioridade e ordem. A triagem inicial classifica por palavras-chave e escolhe a primeira regra ativa compatível. Uma regra geral pré-configurada recebe casos que não correspondem a regras específicas.
 
-Na conversa, a operação pode transferir o atendimento para análise humana. O sistema salva resumo, marca, canal, categoria, prioridade e até 30 mensagens de contexto no handoff, preservando o histórico original. A tela `/analyst` lista escalas pendentes e assumidas; o analista simulado pode assumir, responder e concluir. Depois da transferência, o worker registra a mensagem recebida, mas não gera resposta automática.
+Na conversa, a operação pode transferir o atendimento para análise humana. O sistema salva resumo, marca, canal, categoria, prioridade e até 30 mensagens de contexto no handoff, preservando o histórico original. A tela `/analyst` lista escalas pendentes e assumidas; um analista autenticado pode assumir, responder e concluir escalas do próprio escopo. Depois da transferência, o worker registra a mensagem recebida, mas não gera resposta automática.
+
+## Login e permissões
+
+O acesso às telas operacionais usa sessão Django com proteção CSRF. O backend exige autenticação nas APIs, aplica escopo de marca/fila e valida as ações independentemente do que a interface mostra.
+
+Para entrar pela primeira vez, crie um superusuário com `docker compose exec backend python manage.py createsuperuser` e abra http://localhost:3000. Depois, use http://localhost:8000/admin para criar usuários de equipe e editar seus perfis:
+
+- **Administrador**: acesso a todas as marcas e filas, criação de conversas fictícias e configuração das filas.
+- **Analista**: acesso às conversas e escalas que correspondem às marcas e filas atribuídas; pode assumir, responder e concluir suas próprias escalas.
+- **Agente de serviço**: leitura limitada às marcas e filas atribuídas; não pode executar ações de analista.
+
+O perfil é criado automaticamente para novos usuários e pode ser configurado em **Core → Perfis de usuário**. Para analistas e agentes, preencha `brands` como uma lista JSON (por exemplo, `["CloudWalk"]`) e marque as filas permitidas. Novos usuários sem escopo atribuído não veem conversas nem filas.
 
 ## Limites deste fluxo
 
-Este ambiente usa dados fictícios, não possui login/perfis/autorização e não se conecta a WhatsApp, e-mail ou provedor real. As opções de canal e o analista são simulações. A triagem por palavras-chave não substitui classificação semântica e pode encaminhar incorretamente; a prioridade é heurística. A tela de operação ainda exibe dados de todas as conversas sem segmentação por permissões. Faltam autenticação/autorização, gestão completa multi-marca, integrações reais, política de retenção/LGPD e métricas de carga. Não exponha este protótipo à internet nem use dados reais até esses controles estarem implementados.
+Este ambiente ainda usa dados fictícios e não se conecta a WhatsApp, e-mail ou provedor real. A tela de entrada simulada e a classificação por palavras-chave não substituem uma integração de canal ou classificação semântica; prioridade também é heurística. Configure `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS` e `CSRF_TRUSTED_ORIGINS` antes de qualquer implantação fora da máquina local. Política de retenção/LGPD e métricas de carga ainda precisam ser definidas.
 
 As respostas do agente usam regras determinísticas em `backend/core/agents.py`, por trás do contrato `Responder`. `ASSISTANT_PROVIDER` seleciona o provedor; por enquanto, somente `deterministic` está disponível. Um adaptador LLM poderá implementar o mesmo contrato em etapa posterior.
 

@@ -1,8 +1,33 @@
 import uuid
+from django.conf import settings
 
 from django.db import models
 from django.db.models import Q
 from django.core.validators import MaxValueValidator, MinValueValidator
+
+
+class UserProfile(models.Model):
+    class Role(models.TextChoices):
+        ADMIN = "admin", "Administrador"
+        ANALYST = "analyst", "Analista"
+        AGENT = "agent", "Agente de serviço"
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
+    display_name = models.CharField(max_length=120, blank=True)
+    role = models.CharField(max_length=16, choices=Role.choices, default=Role.ANALYST)
+    brands = models.JSONField(default=list, blank=True)
+    queues = models.ManyToManyField("Queue", blank=True, related_name="profiles")
+
+    @property
+    def effective_role(self):
+        return self.Role.ADMIN if self.user.is_superuser else self.role
+
+    @property
+    def name(self):
+        return self.display_name or self.user.get_full_name() or self.user.get_username()
+
+    def __str__(self):
+        return f"{self.name} ({self.get_role_display()})"
 
 
 class Queue(models.Model):

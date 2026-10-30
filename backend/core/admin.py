@@ -1,6 +1,14 @@
 from django.contrib import admin
 
-from core.models import AuditEntry, Conversation, Handoff, Message, OutboxEvent, ProcessedEvent, Queue
+from core.models import AuditEntry, Conversation, Handoff, Message, OutboxEvent, ProcessedEvent, Queue, UserProfile
+
+
+@admin.register(UserProfile)
+class UserProfileAdmin(admin.ModelAdmin):
+    list_display = ("user", "display_name", "role")
+    list_filter = ("role",)
+    search_fields = ("user__username", "user__email", "display_name")
+    filter_horizontal = ("queues",)
 
 
 class MessageInline(admin.TabularInline):

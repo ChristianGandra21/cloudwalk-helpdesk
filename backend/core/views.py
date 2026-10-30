@@ -3,12 +3,12 @@ import uuid
 from json import JSONDecodeError
 
 from django.db import IntegrityError
+from django.db.models import Q
 from django.http import JsonResponse
 from django.core.exceptions import ValidationError
-from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET
 
-from core.models import AuditEntry, Conversation, Handoff, Message, Queue
+from core.models import Conversation, Handoff, Message, Queue, UserProfile
 from core.services import (
     claim_handoff,
     enqueue_incoming_message,
@@ -16,6 +16,33 @@ from core.services import (
     resolve_handoff,
     send_human_reply,
 )
+
+
+def profile_for(request):
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    return profile
+
+
+def scoped_queues(profile):
+    if profile.effective_role == UserProfile.Role.ADMIN:
+        return Queue.objects.all()
+    brands = profile.brands if isinstance(profile.brands, list) else []
+    if not brands:
+        return Queue.objects.none()
+    return profile.queues.filter(Q(brand__in=brands) | Q(brand=""))
+
+
+def scoped_conversations(profile):
+    if profile.effective_role == UserProfile.Role.ADMIN:
+        return Conversation.objects.all()
+    brands = profile.brands if isinstance(profile.brands, list) else []
+    return Conversation.objects.filter(brand__in=brands, assigned_queue__in=scoped_queues(profile))
+
+
+def deny_unless_admin(request):
+    if profile_for(request).effective_role == UserProfile.Role.ADMIN:
+        return None
+    return JsonResponse({"error": "Ação restrita a administradores."}, status=403)
 
 
 def serialize_message(message):
@@ -119,16 +146,19 @@ def health(request):
 
 @require_GET
 def conversations(request):
-    items = Conversation.objects.all()[:100]
+    profile = profile_for(request)
+    items = scoped_conversations(profile)[:100]
     return JsonResponse({"items": [serialize_conversation(item, include_details=False) for item in items]})
 
 
-@csrf_exempt
 def conversation_collection(request):
     if request.method == "GET":
         return conversations(request)
     if request.method != "POST":
         return JsonResponse({"error": "Método não permitido."}, status=405)
+    denied = deny_unless_admin(request)
+    if denied:
+        return denied
     data, error = parse_json(request)
     if error:
         return error
@@ -158,16 +188,23 @@ def conversation_collection(request):
 @require_GET
 def conversation_detail(request, conversation_id):
     try:
-        conversation = Conversation.objects.get(pk=conversation_id)
+        conversation = scoped_conversations(profile_for(request)).get(pk=conversation_id)
     except (Conversation.DoesNotExist, ValueError):
         return JsonResponse({"error": "Conversa não encontrada."}, status=404)
     return JsonResponse({"conversation": serialize_conversation(conversation)})
 
 
-@csrf_exempt
 def conversation_messages(request, conversation_id):
     if request.method != "POST":
         return JsonResponse({"error": "Método não permitido."}, status=405)
+    denied = deny_unless_admin(request)
+    if denied:
+        return denied
+    profile = profile_for(request)
+    try:
+        scoped_conversations(profile).get(pk=conversation_id)
+    except (Conversation.DoesNotExist, ValueError):
+        return JsonResponse({"error": "Conversa não encontrada."}, status=404)
     data, error = parse_json(request)
     if error:
         return error
@@ -187,12 +224,15 @@ def conversation_messages(request, conversation_id):
     return JsonResponse({"conversation": serialize_conversation(conversation), "created": created}, status=201 if created else 200)
 
 
-@csrf_exempt
 def queue_collection(request):
     if request.method == "GET":
-        return JsonResponse({"items": [serialize_queue(item) for item in Queue.objects.all()]})
+        queues = scoped_queues(profile_for(request))
+        return JsonResponse({"items": [serialize_queue(item) for item in queues]})
     if request.method != "POST":
         return JsonResponse({"error": "Método não permitido."}, status=405)
+    denied = deny_unless_admin(request)
+    if denied:
+        return denied
     data, error = parse_json(request)
     if error:
         return error
@@ -236,16 +276,18 @@ def validated_queue_data(data, existing=None):
     return values
 
 
-@csrf_exempt
 def queue_detail(request, queue_id):
     try:
-        queue = Queue.objects.get(pk=queue_id)
+        queue = scoped_queues(profile_for(request)).get(pk=queue_id)
     except (Queue.DoesNotExist, ValueError):
         return JsonResponse({"error": "Fila não encontrada."}, status=404)
     if request.method == "GET":
         return JsonResponse({"queue": serialize_queue(queue)})
     if request.method != "PATCH":
         return JsonResponse({"error": "Método não permitido."}, status=405)
+    denied = deny_unless_admin(request)
+    if denied:
+        return denied
     data, error = parse_json(request)
     if error:
         return error
@@ -263,7 +305,8 @@ def queue_detail(request, queue_id):
 
 @require_GET
 def handoff_collection(request):
-    handoffs = Handoff.objects.filter(status__in=[Handoff.Status.PENDING, Handoff.Status.ACCEPTED]).select_related(
+    profile = profile_for(request)
+    handoffs = Handoff.objects.filter(status__in=[Handoff.Status.PENDING, Handoff.Status.ACCEPTED], conversation__in=scoped_conversations(profile)).select_related(
         "conversation", "conversation__assigned_queue"
     )
     return JsonResponse({
@@ -274,10 +317,16 @@ def handoff_collection(request):
     })
 
 
-@csrf_exempt
 def conversation_handoff(request, conversation_id):
     if request.method != "POST":
         return JsonResponse({"error": "Método não permitido."}, status=405)
+    profile = profile_for(request)
+    if profile.effective_role == UserProfile.Role.AGENT:
+        return JsonResponse({"error": "Agentes de serviço não podem abrir escalas humanas."}, status=403)
+    try:
+        conversation = scoped_conversations(profile).get(pk=conversation_id)
+    except (Conversation.DoesNotExist, ValueError):
+        return JsonResponse({"error": "Conversa não encontrada."}, status=404)
     data, error = parse_json(request)
     if error:
         return error
@@ -295,14 +344,20 @@ def conversation_handoff(request, conversation_id):
     return JsonResponse({"handoff": serialize_handoff(handoff)}, status=201)
 
 
-@csrf_exempt
 def handoff_claim_view(request, handoff_id):
     if request.method != "POST":
         return JsonResponse({"error": "Método não permitido."}, status=405)
+    profile = profile_for(request)
+    if profile.effective_role == UserProfile.Role.AGENT:
+        return JsonResponse({"error": "Agentes de serviço não podem assumir escalas."}, status=403)
+    try:
+        handoff = Handoff.objects.select_related("conversation").get(pk=handoff_id, conversation__in=scoped_conversations(profile))
+    except (Handoff.DoesNotExist, ValueError):
+        return JsonResponse({"error": "Escala não encontrada."}, status=404)
     data, error = parse_json(request)
     if error:
         return error
-    analyst = str(data.get("analyst", "Analista de demonstração")).strip()
+    analyst = request.user.get_username()
     if not analyst or len(analyst) > 120:
         return JsonResponse({"error": "Informe um nome de analista de até 120 caracteres."}, status=400)
     try:
@@ -314,10 +369,16 @@ def handoff_claim_view(request, handoff_id):
     return JsonResponse({"handoff": serialize_handoff(handoff)})
 
 
-@csrf_exempt
 def conversation_human_reply(request, conversation_id):
     if request.method != "POST":
         return JsonResponse({"error": "Método não permitido."}, status=405)
+    profile = profile_for(request)
+    if profile.effective_role == UserProfile.Role.AGENT:
+        return JsonResponse({"error": "Agentes de serviço não podem responder como analistas."}, status=403)
+    try:
+        scoped_conversations(profile).get(pk=conversation_id)
+    except (Conversation.DoesNotExist, ValueError):
+        return JsonResponse({"error": "Conversa não encontrada."}, status=404)
     data, error = parse_json(request)
     if error:
         return error
@@ -327,10 +388,14 @@ def conversation_human_reply(request, conversation_id):
     key, error = idempotency_key(request, data)
     if error:
         return error
+    if profile.effective_role != UserProfile.Role.ADMIN:
+        active = Handoff.objects.filter(conversation_id=conversation_id, status=Handoff.Status.ACCEPTED).first()
+        if active and active.claimed_by != request.user.get_username():
+            return JsonResponse({"error": "Somente o analista que assumiu a escala pode responder."}, status=403)
     try:
         message, created = send_human_reply(
             conversation_id=conversation_id, content=content.strip(),
-            analyst=str(data.get("analyst", "Analista de demonstração"))[:120], idempotency_key=key,
+            analyst=request.user.get_username(), idempotency_key=key,
         )
     except Conversation.DoesNotExist:
         return JsonResponse({"error": "Conversa não encontrada."}, status=404)
@@ -339,14 +404,24 @@ def conversation_human_reply(request, conversation_id):
     return JsonResponse({"message": serialize_message(message), "created": created}, status=201 if created else 200)
 
 
-@csrf_exempt
 def conversation_resolve(request, conversation_id):
     if request.method != "POST":
         return JsonResponse({"error": "Método não permitido."}, status=405)
+    profile = profile_for(request)
+    if profile.effective_role == UserProfile.Role.AGENT:
+        return JsonResponse({"error": "Agentes de serviço não podem concluir escalas."}, status=403)
+    try:
+        scoped_conversations(profile).get(pk=conversation_id)
+    except (Conversation.DoesNotExist, ValueError):
+        return JsonResponse({"error": "Conversa não encontrada."}, status=404)
     data, error = parse_json(request)
     if error:
         return error
-    analyst = str(data.get("analyst", "Analista de demonstração"))[:120]
+    analyst = request.user.get_username()
+    if profile.effective_role != UserProfile.Role.ADMIN:
+        active = Handoff.objects.filter(conversation_id=conversation_id, status=Handoff.Status.ACCEPTED).first()
+        if active and active.claimed_by != analyst:
+            return JsonResponse({"error": "Somente o analista que assumiu a escala pode concluí-la."}, status=403)
     try:
         handoff = resolve_handoff(conversation_id=conversation_id, analyst=analyst)
     except Conversation.DoesNotExist:

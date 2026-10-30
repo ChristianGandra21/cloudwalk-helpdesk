@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.urls import path
+from core.auth_views import csrf_cookie, current_user, login_view, logout_view
 from core.views import (
     conversation_collection, conversation_detail, conversation_handoff,
     conversation_human_reply, conversation_messages, conversation_resolve,
@@ -9,6 +10,10 @@ from core.views import (
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/health", health, name="health"),
+    path("api/auth/csrf", csrf_cookie, name="auth-csrf"),
+    path("api/auth/login", login_view, name="auth-login"),
+    path("api/auth/logout", logout_view, name="auth-logout"),
+    path("api/auth/me", current_user, name="auth-me"),
     path("api/conversations", conversation_collection, name="conversations"),
     path("api/conversations/<uuid:conversation_id>", conversation_detail, name="conversation-detail"),
     path("api/conversations/<uuid:conversation_id>/messages", conversation_messages, name="conversation-messages"),
