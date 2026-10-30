@@ -51,7 +51,7 @@ services:
   broker-init:
     image: docker.redpanda.com/redpandadata/redpanda:v26.2.6
     entrypoint: ["/bin/sh", "-c"]
-    command: ["rpk topic create helpdesk.incoming helpdesk.outgoing helpdesk.dead-letter --brokers=redpanda:9092"]
+    command: ["rpk topic create helpdesk.incoming helpdesk.outgoing helpdesk.dead-letter --if-not-exists --brokers=redpanda:9092"]
     depends_on:
       redpanda:
         condition: service_healthy
