@@ -152,7 +152,7 @@ services:
       POSTGRES_PORT: "5432"
       REDPANDA_BROKERS: redpanda:9092
       ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-groq}
-      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-${GROQ_KEY:-}}
       GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
       GROQ_TIMEOUT_SECONDS: ${GROQ_TIMEOUT_SECONDS:-20}
     command: ["python", "manage.py", "consume_events"]

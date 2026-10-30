@@ -56,7 +56,7 @@ O perfil é criado automaticamente para novos usuários e pode ser configurado e
 
 Este ambiente ainda usa dados fictícios e não se conecta a WhatsApp, e-mail ou provedor real. A tela de entrada simulada e a classificação por palavras-chave não substituem uma integração de canal ou classificação semântica; prioridade também é heurística. Configure `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS` e `CSRF_TRUSTED_ORIGINS` antes de qualquer implantação fora da máquina local. Política de retenção/LGPD e métricas de carga ainda precisam ser definidas.
 
-As respostas usam o adaptador `Responder` em `backend/core/agents.py`. `ASSISTANT_PROVIDER=groq` seleciona a API compatível com OpenAI da Groq; o padrão é `openai/gpt-oss-20b`, ajustável por `GROQ_MODEL`. A chave é lida somente pelo worker a partir de `GROQ_API_KEY`, no arquivo `.env` ignorado pelo Git. Configure a chave, por exemplo, copiando `.env.example` e preenchendo esse campo. `GROQ_TIMEOUT_SECONDS` limita a espera. Sem chave, em caso de falha HTTP, limite de uso ou timeout, o fluxo permanece disponível com resposta determinística e grava o motivo resumido na auditoria. O código não registra chave, prompt ou texto enviado à Groq.
+As respostas usam o adaptador `Responder` em `backend/core/agents.py`. `ASSISTANT_PROVIDER=groq` seleciona a API compatível com OpenAI da Groq; o padrão é `openai/gpt-oss-20b`, ajustável por `GROQ_MODEL`. A chave é lida somente pelo worker a partir de `GROQ_API_KEY`, em arquivo local ignorado pelo Git; o Compose também aceita `GROQ_KEY` como alias. Com `.env.local` na raiz do projeto, recrie o worker usando `docker compose --env-file .env.local up -d --force-recreate worker`; Compose não carrega `.env.local` automaticamente. Não coloque a chave no frontend nem use prefixo `NEXT_PUBLIC_`. `GROQ_TIMEOUT_SECONDS` limita a espera. Sem chave, em caso de falha HTTP, limite de uso ou timeout, o fluxo permanece disponível com resposta determinística e grava o motivo resumido na auditoria. O código não registra chave, prompt ou texto enviado à Groq.
 
 O agente LLM só redige respostas. A triagem, prioridade, roteamento e transferência humana continuam determinísticos; o modelo não recebe ferramentas para consultar ou alterar contas. Este protótipo deve usar apenas conversas sintéticas. A Groq documenta uma camada gratuita com limites que variam por conta; a página do modelo também publica preço por token para `openai/gpt-oss-20b` em planos pagos, então confira o Console e os limites atuais antes de ampliar o uso. [Limites Groq](https://console.groq.com/docs/rate-limits) · [Modelo GPT OSS 20B](https://console.groq.com/docs/model/openai/gpt-oss-20b).
 
@@ -73,6 +73,12 @@ O comando informa mensagens por segundo no enfileiramento e no fluxo completo, l
 Registre no relatório da equipe a data, quantidade de mensagens, concorrência, configuração da máquina/containers, saída do comando e limitações. Uma única execução local é uma medição exploratória; repita cargas em múltiplos níveis, compare resultados e monitore limites antes de qualquer conclusão de capacidade.
 
 O relatório do ensaio executado neste protótipo está em [docs/experimento-carga-2026-10-30.md](docs/experimento-carga-2026-10-30.md).
+
+## Avaliação sintética da Groq
+
+Com `GROQ_API_KEY` carregada no worker, execute `docker compose exec worker python manage.py evaluate_groq`. O comando envia cinco mensagens artificiais para o modelo e imprime latência, uso de tokens e respostas junto com critérios de revisão manual. Não há nota automática de segurança ou qualidade; revise as respostas antes de ajustar o prompt. A execução pode consumir quota da conta.
+
+O primeiro ensaio e o reteste após endurecer as instruções de pagamentos/fraude estão documentados em [docs/avaliacao-groq-2026-10-30.md](docs/avaliacao-groq-2026-10-30.md).
 
 ## Comandos úteis
 
