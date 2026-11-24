@@ -22,3 +22,5 @@
 .auth-card input { width: 100%; padding: 12px; border: 1px solid #d8e0df; border-radius: 8px; font: inherit; }
 .auth-card .overline { color: #52615f; font-weight: 700; letter-spacing: .08em; }
 .auth-error { color: #ad3025 !important; }
+
+.ops-title-actions { display: flex; align-items: center; gap: 12px; }
