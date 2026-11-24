@@ -1,5 +1,7 @@
 # Experimento de carga sintética — 2026-10-30
 
+> **Histórico.** Ensaio exploratório da versão anterior (worker interno publicando direto no Redpanda). Substituído por [experimento-2026-11-24.md](experimento-2026-11-24.md); os comandos citados aqui (`run_load_experiment`) não existem mais.
+
 ## Pergunta e hipótese
 
 O pipeline local consegue persistir e processar 25 mensagens sintéticas com concorrência 4, sem perder respostas nem atingir o timeout de 120 segundos?

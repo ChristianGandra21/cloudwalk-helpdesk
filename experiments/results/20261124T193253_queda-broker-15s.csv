@@ -1,0 +1,4 @@
+label,rate_target,rate_achieved,repetition,messages,accepted,without_outcome,extra_outcomes,extra_replies,lat_p50_ms,lat_p95_ms,lat_p99_ms,lat_max_ms,ingest_p95_ms,completed_per_s,backlog_after_send,retried_webhooks,handoffs_complete,precision_all,recall_all,recall_holdout,precision_holdout
+queda-broker-15s,20.0,20.02,1,600,600,0,0,0,338.3,16685.2,17597.0,32767.7,37.7,15.53,5,300,223/223,1.0,0.799,0.2,1.0
+queda-broker-15s,20.0,20.02,2,600,600,0,0,0,391.1,16826.1,17566.4,29473.6,35.0,17.21,5,300,234/234,1.0,0.757,0.128,1.0
+queda-broker-15s,20.0,20.02,3,600,600,0,0,0,735.6,16800.4,17977.7,30761.5,37.8,16.43,10,299,239/239,1.0,0.836,0.23,1.0

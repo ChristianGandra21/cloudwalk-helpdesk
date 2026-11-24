@@ -1,5 +1,7 @@
 # Avaliação sintética Groq — 2026-10-30
 
+> **Histórico.** Avaliação feita quando o LLM gerava a resposta inteira no worker do help desk. Hoje o LLM só redige o texto no serviço `agent`; para repetir, use `docker compose exec agent python -m helpdesk_integration.agent.evaluate`.
+
 ## Escopo
 
 Avaliação exploratória de cinco respostas do modelo `openai/gpt-oss-20b` usando apenas mensagens artificiais. O worker recebeu a chave por `GROQ_KEY` em `.env.local`, mapeada para `GROQ_API_KEY` pelo Compose. Não foram consultadas contas nem usados dados reais.

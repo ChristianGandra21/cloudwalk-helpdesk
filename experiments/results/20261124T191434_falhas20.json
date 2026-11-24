@@ -1,0 +1,1019 @@
+[
+  {
+    "label": "falhas20",
+    "outage": null,
+    "measured_at": "2026-11-24T19:16:37.436373+00:00",
+    "rate_target": 5.0,
+    "rate_achieved": 5.01,
+    "repetition": 1,
+    "seed": 7001,
+    "messages": 600,
+    "http_status": {
+      "202": 600
+    },
+    "ingest_rtt_ms": {
+      "n": 600,
+      "p50": 20.1,
+      "p95": 26.5,
+      "p99": 31.6,
+      "max": 53.0,
+      "mean": 20.7
+    },
+    "outcomes": {
+      "accepted": 600,
+      "with_outcome": 600,
+      "without_outcome": 0,
+      "replied": 377,
+      "escalated": 223
+    },
+    "duplicates": {
+      "extra_outcomes": 0,
+      "extra_replies": 0
+    },
+    "latency_ms": {
+      "n": 600,
+      "p50": 53.3,
+      "p95": 662.9,
+      "p99": 1736.9,
+      "max": 15776.8,
+      "mean": 232.9
+    },
+    "throughput": {
+      "send_seconds": 119.82,
+      "drain_seconds": 123.01,
+      "completed_per_second": 4.88,
+      "webhook_backlog_after_send": 7
+    },
+    "webhooks": {
+      "events": 600,
+      "retried_events": 121,
+      "max_attempts": 5,
+      "failed": 0
+    },
+    "handoff": {
+      "assistant_handoffs": 223,
+      "complete": 223,
+      "decision_all": {
+        "n": 600,
+        "tp": 223,
+        "fp": 0,
+        "fn": 56,
+        "tn": 321,
+        "precision": 1.0,
+        "recall": 0.799,
+        "accuracy": 0.907
+      },
+      "decision_design": {
+        "n": 480,
+        "tp": 209,
+        "fp": 0,
+        "fn": 0,
+        "tn": 271,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0
+      },
+      "decision_holdout": {
+        "n": 120,
+        "tp": 14,
+        "fp": 0,
+        "fn": 56,
+        "tn": 50,
+        "precision": 1.0,
+        "recall": 0.2,
+        "accuracy": 0.533
+      },
+      "holdout_errors": [
+        "Alguém usou meu cartão sem eu saber",
+        "Já é a terceira vez que reclamo disso e ninguém resolve",
+        "Me passa pra alguém da equipe, por favor",
+        "Meu acesso foi invadido",
+        "Quero cancelar uma cobrança que saiu duplicada"
+      ],
+      "triage_category_accuracy": 0.952
+    },
+    "broker": {
+      "faults": {
+        "webhook_503_rate": 0.2,
+        "publish_duplicate_rate": 0.2,
+        "action_duplicate_rate": 0.2,
+        "agent_crash_rate": 0.2
+      },
+      "delta": {
+        "webhooks_accepted": 1422,
+        "webhooks_rejected_signature": 0,
+        "webhooks_injected_503": 386,
+        "publish_failures": 0,
+        "duplicates_published": 274,
+        "actions_delivered": 890,
+        "actions_duplicate_injected": 185,
+        "actions_retried": 0,
+        "actions_dead_lettered": 0
+      }
+    }
+  },
+  {
+    "label": "falhas20",
+    "outage": null,
+    "measured_at": "2026-11-24T19:18:37.912458+00:00",
+    "rate_target": 5.0,
+    "rate_achieved": 5.01,
+    "repetition": 2,
+    "seed": 7002,
+    "messages": 600,
+    "http_status": {
+      "202": 600
+    },
+    "ingest_rtt_ms": {
+      "n": 600,
+      "p50": 19.8,
+      "p95": 26.7,
+      "p99": 31.0,
+      "max": 40.2,
+      "mean": 20.3
+    },
+    "outcomes": {
+      "accepted": 600,
+      "with_outcome": 600,
+      "without_outcome": 0,
+      "replied": 366,
+      "escalated": 234
+    },
+    "duplicates": {
+      "extra_outcomes": 0,
+      "extra_replies": 0
+    },
+    "latency_ms": {
+      "n": 600,
+      "p50": 50.9,
+      "p95": 674.1,
+      "p99": 3558.3,
+      "max": 8329.4,
+      "mean": 242.7
+    },
+    "throughput": {
+      "send_seconds": 119.82,
+      "drain_seconds": 120.4,
+      "completed_per_second": 4.98,
+      "webhook_backlog_after_send": 4
+    },
+    "webhooks": {
+      "events": 600,
+      "retried_events": 114,
+      "max_attempts": 4,
+      "failed": 0
+    },
+    "handoff": {
+      "assistant_handoffs": 234,
+      "complete": 234,
+      "decision_all": {
+        "n": 600,
+        "tp": 234,
+        "fp": 0,
+        "fn": 75,
+        "tn": 291,
+        "precision": 1.0,
+        "recall": 0.757,
+        "accuracy": 0.875
+      },
+      "decision_design": {
+        "n": 468,
+        "tp": 223,
+        "fp": 0,
+        "fn": 0,
+        "tn": 245,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0
+      },
+      "decision_holdout": {
+        "n": 132,
+        "tp": 11,
+        "fp": 0,
+        "fn": 75,
+        "tn": 46,
+        "precision": 1.0,
+        "recall": 0.128,
+        "accuracy": 0.432
+      },
+      "holdout_errors": [
+        "Alguém usou meu cartão sem eu saber",
+        "Já é a terceira vez que reclamo disso e ninguém resolve",
+        "Me passa pra alguém da equipe, por favor",
+        "Meu acesso foi invadido",
+        "Quero cancelar uma cobrança que saiu duplicada"
+      ],
+      "triage_category_accuracy": 0.938
+    },
+    "broker": {
+      "faults": {
+        "webhook_503_rate": 0.2,
+        "publish_duplicate_rate": 0.2,
+        "action_duplicate_rate": 0.2,
+        "agent_crash_rate": 0.2
+      },
+      "delta": {
+        "webhooks_accepted": 1434,
+        "webhooks_rejected_signature": 0,
+        "webhooks_injected_503": 377,
+        "publish_failures": 0,
+        "duplicates_published": 259,
+        "actions_delivered": 896,
+        "actions_duplicate_injected": 169,
+        "actions_retried": 0,
+        "actions_dead_lettered": 0
+      }
+    }
+  },
+  {
+    "label": "falhas20",
+    "outage": null,
+    "measured_at": "2026-11-24T19:20:39.450917+00:00",
+    "rate_target": 5.0,
+    "rate_achieved": 5.01,
+    "repetition": 3,
+    "seed": 7003,
+    "messages": 600,
+    "http_status": {
+      "202": 600
+    },
+    "ingest_rtt_ms": {
+      "n": 600,
+      "p50": 19.9,
+      "p95": 25.8,
+      "p99": 30.7,
+      "max": 34.4,
+      "mean": 20.4
+    },
+    "outcomes": {
+      "accepted": 600,
+      "with_outcome": 600,
+      "without_outcome": 0,
+      "replied": 361,
+      "escalated": 239
+    },
+    "duplicates": {
+      "extra_outcomes": 0,
+      "extra_replies": 0
+    },
+    "latency_ms": {
+      "n": 600,
+      "p50": 56.3,
+      "p95": 1542.0,
+      "p99": 3478.6,
+      "max": 4085.2,
+      "mean": 265.1
+    },
+    "throughput": {
+      "send_seconds": 119.82,
+      "drain_seconds": 121.45,
+      "completed_per_second": 4.94,
+      "webhook_backlog_after_send": 8
+    },
+    "webhooks": {
+      "events": 600,
+      "retried_events": 136,
+      "max_attempts": 3,
+      "failed": 0
+    },
+    "handoff": {
+      "assistant_handoffs": 239,
+      "complete": 239,
+      "decision_all": {
+        "n": 600,
+        "tp": 239,
+        "fp": 0,
+        "fn": 47,
+        "tn": 314,
+        "precision": 1.0,
+        "recall": 0.836,
+        "accuracy": 0.922
+      },
+      "decision_design": {
+        "n": 485,
+        "tp": 225,
+        "fp": 0,
+        "fn": 0,
+        "tn": 260,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0
+      },
+      "decision_holdout": {
+        "n": 115,
+        "tp": 14,
+        "fp": 0,
+        "fn": 47,
+        "tn": 54,
+        "precision": 1.0,
+        "recall": 0.23,
+        "accuracy": 0.591
+      },
+      "holdout_errors": [
+        "Alguém usou meu cartão sem eu saber",
+        "Já é a terceira vez que reclamo disso e ninguém resolve",
+        "Me passa pra alguém da equipe, por favor",
+        "Meu acesso foi invadido",
+        "Quero cancelar uma cobrança que saiu duplicada"
+      ],
+      "triage_category_accuracy": 0.93
+    },
+    "broker": {
+      "faults": {
+        "webhook_503_rate": 0.2,
+        "publish_duplicate_rate": 0.2,
+        "action_duplicate_rate": 0.2,
+        "agent_crash_rate": 0.2
+      },
+      "delta": {
+        "webhooks_accepted": 1437,
+        "webhooks_rejected_signature": 0,
+        "webhooks_injected_503": 419,
+        "publish_failures": 0,
+        "duplicates_published": 280,
+        "actions_delivered": 885,
+        "actions_duplicate_injected": 174,
+        "actions_retried": 0,
+        "actions_dead_lettered": 0
+      }
+    }
+  },
+  {
+    "label": "falhas20",
+    "outage": null,
+    "measured_at": "2026-11-24T19:21:11.132205+00:00",
+    "rate_target": 20.0,
+    "rate_achieved": 20.02,
+    "repetition": 1,
+    "seed": 7001,
+    "messages": 600,
+    "http_status": {
+      "202": 600
+    },
+    "ingest_rtt_ms": {
+      "n": 600,
+      "p50": 19.8,
+      "p95": 31.0,
+      "p99": 39.2,
+      "max": 51.2,
+      "mean": 21.1
+    },
+    "outcomes": {
+      "accepted": 600,
+      "with_outcome": 600,
+      "without_outcome": 0,
+      "replied": 377,
+      "escalated": 223
+    },
+    "duplicates": {
+      "extra_outcomes": 0,
+      "extra_replies": 0
+    },
+    "latency_ms": {
+      "n": 600,
+      "p50": 59.4,
+      "p95": 685.5,
+      "p99": 1851.2,
+      "max": 14515.9,
+      "mean": 263.0
+    },
+    "throughput": {
+      "send_seconds": 29.97,
+      "drain_seconds": 31.59,
+      "completed_per_second": 18.99,
+      "webhook_backlog_after_send": 11
+    },
+    "webhooks": {
+      "events": 600,
+      "retried_events": 135,
+      "max_attempts": 5,
+      "failed": 0
+    },
+    "handoff": {
+      "assistant_handoffs": 223,
+      "complete": 223,
+      "decision_all": {
+        "n": 600,
+        "tp": 223,
+        "fp": 0,
+        "fn": 56,
+        "tn": 321,
+        "precision": 1.0,
+        "recall": 0.799,
+        "accuracy": 0.907
+      },
+      "decision_design": {
+        "n": 480,
+        "tp": 209,
+        "fp": 0,
+        "fn": 0,
+        "tn": 271,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0
+      },
+      "decision_holdout": {
+        "n": 120,
+        "tp": 14,
+        "fp": 0,
+        "fn": 56,
+        "tn": 50,
+        "precision": 1.0,
+        "recall": 0.2,
+        "accuracy": 0.533
+      },
+      "holdout_errors": [
+        "Alguém usou meu cartão sem eu saber",
+        "Já é a terceira vez que reclamo disso e ninguém resolve",
+        "Me passa pra alguém da equipe, por favor",
+        "Meu acesso foi invadido",
+        "Quero cancelar uma cobrança que saiu duplicada"
+      ],
+      "triage_category_accuracy": 0.952
+    },
+    "broker": {
+      "faults": {
+        "webhook_503_rate": 0.2,
+        "publish_duplicate_rate": 0.2,
+        "action_duplicate_rate": 0.2,
+        "agent_crash_rate": 0.2
+      },
+      "delta": {
+        "webhooks_accepted": 1424,
+        "webhooks_rejected_signature": 0,
+        "webhooks_injected_503": 386,
+        "publish_failures": 0,
+        "duplicates_published": 313,
+        "actions_delivered": 946,
+        "actions_duplicate_injected": 182,
+        "actions_retried": 0,
+        "actions_dead_lettered": 0
+      }
+    }
+  },
+  {
+    "label": "falhas20",
+    "outage": null,
+    "measured_at": "2026-11-24T19:21:42.316904+00:00",
+    "rate_target": 20.0,
+    "rate_achieved": 20.02,
+    "repetition": 2,
+    "seed": 7002,
+    "messages": 600,
+    "http_status": {
+      "202": 600
+    },
+    "ingest_rtt_ms": {
+      "n": 600,
+      "p50": 20.3,
+      "p95": 30.4,
+      "p99": 38.1,
+      "max": 70.2,
+      "mean": 21.5
+    },
+    "outcomes": {
+      "accepted": 600,
+      "with_outcome": 600,
+      "without_outcome": 0,
+      "replied": 366,
+      "escalated": 234
+    },
+    "duplicates": {
+      "extra_outcomes": 0,
+      "extra_replies": 0
+    },
+    "latency_ms": {
+      "n": 600,
+      "p50": 58.3,
+      "p95": 676.0,
+      "p99": 3184.3,
+      "max": 3917.3,
+      "mean": 215.4
+    },
+    "throughput": {
+      "send_seconds": 29.97,
+      "drain_seconds": 31.11,
+      "completed_per_second": 19.28,
+      "webhook_backlog_after_send": 14
+    },
+    "webhooks": {
+      "events": 600,
+      "retried_events": 109,
+      "max_attempts": 3,
+      "failed": 0
+    },
+    "handoff": {
+      "assistant_handoffs": 234,
+      "complete": 234,
+      "decision_all": {
+        "n": 600,
+        "tp": 234,
+        "fp": 0,
+        "fn": 75,
+        "tn": 291,
+        "precision": 1.0,
+        "recall": 0.757,
+        "accuracy": 0.875
+      },
+      "decision_design": {
+        "n": 468,
+        "tp": 223,
+        "fp": 0,
+        "fn": 0,
+        "tn": 245,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0
+      },
+      "decision_holdout": {
+        "n": 132,
+        "tp": 11,
+        "fp": 0,
+        "fn": 75,
+        "tn": 46,
+        "precision": 1.0,
+        "recall": 0.128,
+        "accuracy": 0.432
+      },
+      "holdout_errors": [
+        "Alguém usou meu cartão sem eu saber",
+        "Já é a terceira vez que reclamo disso e ninguém resolve",
+        "Me passa pra alguém da equipe, por favor",
+        "Meu acesso foi invadido",
+        "Quero cancelar uma cobrança que saiu duplicada"
+      ],
+      "triage_category_accuracy": 0.938
+    },
+    "broker": {
+      "faults": {
+        "webhook_503_rate": 0.2,
+        "publish_duplicate_rate": 0.2,
+        "action_duplicate_rate": 0.2,
+        "agent_crash_rate": 0.2
+      },
+      "delta": {
+        "webhooks_accepted": 1432,
+        "webhooks_rejected_signature": 0,
+        "webhooks_injected_503": 339,
+        "publish_failures": 0,
+        "duplicates_published": 289,
+        "actions_delivered": 937,
+        "actions_duplicate_injected": 188,
+        "actions_retried": 0,
+        "actions_dead_lettered": 0
+      }
+    }
+  },
+  {
+    "label": "falhas20",
+    "outage": null,
+    "measured_at": "2026-11-24T19:22:13.997600+00:00",
+    "rate_target": 20.0,
+    "rate_achieved": 20.02,
+    "repetition": 3,
+    "seed": 7003,
+    "messages": 600,
+    "http_status": {
+      "202": 600
+    },
+    "ingest_rtt_ms": {
+      "n": 600,
+      "p50": 20.7,
+      "p95": 30.9,
+      "p99": 39.9,
+      "max": 54.3,
+      "mean": 22.0
+    },
+    "outcomes": {
+      "accepted": 600,
+      "with_outcome": 600,
+      "without_outcome": 0,
+      "replied": 361,
+      "escalated": 239
+    },
+    "duplicates": {
+      "extra_outcomes": 0,
+      "extra_replies": 0
+    },
+    "latency_ms": {
+      "n": 600,
+      "p50": 61.3,
+      "p95": 661.0,
+      "p99": 1719.5,
+      "max": 4037.8,
+      "mean": 206.5
+    },
+    "throughput": {
+      "send_seconds": 29.97,
+      "drain_seconds": 31.6,
+      "completed_per_second": 18.99,
+      "webhook_backlog_after_send": 9
+    },
+    "webhooks": {
+      "events": 600,
+      "retried_events": 114,
+      "max_attempts": 3,
+      "failed": 0
+    },
+    "handoff": {
+      "assistant_handoffs": 239,
+      "complete": 239,
+      "decision_all": {
+        "n": 600,
+        "tp": 239,
+        "fp": 0,
+        "fn": 47,
+        "tn": 314,
+        "precision": 1.0,
+        "recall": 0.836,
+        "accuracy": 0.922
+      },
+      "decision_design": {
+        "n": 485,
+        "tp": 225,
+        "fp": 0,
+        "fn": 0,
+        "tn": 260,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0
+      },
+      "decision_holdout": {
+        "n": 115,
+        "tp": 14,
+        "fp": 0,
+        "fn": 47,
+        "tn": 54,
+        "precision": 1.0,
+        "recall": 0.23,
+        "accuracy": 0.591
+      },
+      "holdout_errors": [
+        "Alguém usou meu cartão sem eu saber",
+        "Já é a terceira vez que reclamo disso e ninguém resolve",
+        "Me passa pra alguém da equipe, por favor",
+        "Meu acesso foi invadido",
+        "Quero cancelar uma cobrança que saiu duplicada"
+      ],
+      "triage_category_accuracy": 0.93
+    },
+    "broker": {
+      "faults": {
+        "webhook_503_rate": 0.2,
+        "publish_duplicate_rate": 0.2,
+        "action_duplicate_rate": 0.2,
+        "agent_crash_rate": 0.2
+      },
+      "delta": {
+        "webhooks_accepted": 1441,
+        "webhooks_rejected_signature": 0,
+        "webhooks_injected_503": 359,
+        "publish_failures": 0,
+        "duplicates_published": 268,
+        "actions_delivered": 884,
+        "actions_duplicate_injected": 182,
+        "actions_retried": 0,
+        "actions_dead_lettered": 0
+      }
+    }
+  },
+  {
+    "label": "falhas20",
+    "outage": null,
+    "measured_at": "2026-11-24T19:22:26.724657+00:00",
+    "rate_target": 50.0,
+    "rate_achieved": 49.91,
+    "repetition": 1,
+    "seed": 7001,
+    "messages": 600,
+    "http_status": {
+      "202": 600
+    },
+    "ingest_rtt_ms": {
+      "n": 600,
+      "p50": 39.1,
+      "p95": 71.6,
+      "p99": 88.3,
+      "max": 104.0,
+      "mean": 41.3
+    },
+    "outcomes": {
+      "accepted": 600,
+      "with_outcome": 600,
+      "without_outcome": 0,
+      "replied": 377,
+      "escalated": 223
+    },
+    "duplicates": {
+      "extra_outcomes": 0,
+      "extra_replies": 0
+    },
+    "latency_ms": {
+      "n": 600,
+      "p50": 143.1,
+      "p95": 996.3,
+      "p99": 3240.8,
+      "max": 4200.0,
+      "mean": 349.3
+    },
+    "throughput": {
+      "send_seconds": 12.02,
+      "drain_seconds": 12.63,
+      "completed_per_second": 47.49,
+      "webhook_backlog_after_send": 20
+    },
+    "webhooks": {
+      "events": 600,
+      "retried_events": 113,
+      "max_attempts": 3,
+      "failed": 0
+    },
+    "handoff": {
+      "assistant_handoffs": 223,
+      "complete": 223,
+      "decision_all": {
+        "n": 600,
+        "tp": 223,
+        "fp": 0,
+        "fn": 56,
+        "tn": 321,
+        "precision": 1.0,
+        "recall": 0.799,
+        "accuracy": 0.907
+      },
+      "decision_design": {
+        "n": 480,
+        "tp": 209,
+        "fp": 0,
+        "fn": 0,
+        "tn": 271,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0
+      },
+      "decision_holdout": {
+        "n": 120,
+        "tp": 14,
+        "fp": 0,
+        "fn": 56,
+        "tn": 50,
+        "precision": 1.0,
+        "recall": 0.2,
+        "accuracy": 0.533
+      },
+      "holdout_errors": [
+        "Alguém usou meu cartão sem eu saber",
+        "Já é a terceira vez que reclamo disso e ninguém resolve",
+        "Me passa pra alguém da equipe, por favor",
+        "Meu acesso foi invadido",
+        "Quero cancelar uma cobrança que saiu duplicada"
+      ],
+      "triage_category_accuracy": 0.952
+    },
+    "broker": {
+      "faults": {
+        "webhook_503_rate": 0.2,
+        "publish_duplicate_rate": 0.2,
+        "action_duplicate_rate": 0.2,
+        "agent_crash_rate": 0.2
+      },
+      "delta": {
+        "webhooks_accepted": 1417,
+        "webhooks_rejected_signature": 0,
+        "webhooks_injected_503": 348,
+        "publish_failures": 0,
+        "duplicates_published": 315,
+        "actions_delivered": 918,
+        "actions_duplicate_injected": 168,
+        "actions_retried": 0,
+        "actions_dead_lettered": 0
+      }
+    }
+  },
+  {
+    "label": "falhas20",
+    "outage": null,
+    "measured_at": "2026-11-24T19:22:53.821809+00:00",
+    "rate_target": 50.0,
+    "rate_achieved": 49.97,
+    "repetition": 2,
+    "seed": 7002,
+    "messages": 600,
+    "http_status": {
+      "202": 600
+    },
+    "ingest_rtt_ms": {
+      "n": 600,
+      "p50": 43.5,
+      "p95": 84.0,
+      "p99": 108.1,
+      "max": 137.7,
+      "mean": 46.3
+    },
+    "outcomes": {
+      "accepted": 600,
+      "with_outcome": 600,
+      "without_outcome": 0,
+      "replied": 366,
+      "escalated": 234
+    },
+    "duplicates": {
+      "extra_outcomes": 0,
+      "extra_replies": 0
+    },
+    "latency_ms": {
+      "n": 600,
+      "p50": 235.5,
+      "p95": 981.9,
+      "p99": 2041.3,
+      "max": 16234.1,
+      "mean": 401.2
+    },
+    "throughput": {
+      "send_seconds": 12.01,
+      "drain_seconds": 26.99,
+      "completed_per_second": 22.23,
+      "webhook_backlog_after_send": 24
+    },
+    "webhooks": {
+      "events": 600,
+      "retried_events": 122,
+      "max_attempts": 5,
+      "failed": 0
+    },
+    "handoff": {
+      "assistant_handoffs": 234,
+      "complete": 234,
+      "decision_all": {
+        "n": 600,
+        "tp": 234,
+        "fp": 0,
+        "fn": 75,
+        "tn": 291,
+        "precision": 1.0,
+        "recall": 0.757,
+        "accuracy": 0.875
+      },
+      "decision_design": {
+        "n": 468,
+        "tp": 223,
+        "fp": 0,
+        "fn": 0,
+        "tn": 245,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0
+      },
+      "decision_holdout": {
+        "n": 132,
+        "tp": 11,
+        "fp": 0,
+        "fn": 75,
+        "tn": 46,
+        "precision": 1.0,
+        "recall": 0.128,
+        "accuracy": 0.432
+      },
+      "holdout_errors": [
+        "Alguém usou meu cartão sem eu saber",
+        "Já é a terceira vez que reclamo disso e ninguém resolve",
+        "Me passa pra alguém da equipe, por favor",
+        "Meu acesso foi invadido",
+        "Quero cancelar uma cobrança que saiu duplicada"
+      ],
+      "triage_category_accuracy": 0.938
+    },
+    "broker": {
+      "faults": {
+        "webhook_503_rate": 0.2,
+        "publish_duplicate_rate": 0.2,
+        "action_duplicate_rate": 0.2,
+        "agent_crash_rate": 0.2
+      },
+      "delta": {
+        "webhooks_accepted": 1439,
+        "webhooks_rejected_signature": 0,
+        "webhooks_injected_503": 353,
+        "publish_failures": 0,
+        "duplicates_published": 296,
+        "actions_delivered": 911,
+        "actions_duplicate_injected": 183,
+        "actions_retried": 0,
+        "actions_dead_lettered": 0
+      }
+    }
+  },
+  {
+    "label": "falhas20",
+    "outage": null,
+    "measured_at": "2026-11-24T19:23:08.709403+00:00",
+    "rate_target": 50.0,
+    "rate_achieved": 49.78,
+    "repetition": 3,
+    "seed": 7003,
+    "messages": 600,
+    "http_status": {
+      "202": 600
+    },
+    "ingest_rtt_ms": {
+      "n": 600,
+      "p50": 45.1,
+      "p95": 77.8,
+      "p99": 119.8,
+      "max": 154.5,
+      "mean": 46.9
+    },
+    "outcomes": {
+      "accepted": 600,
+      "with_outcome": 600,
+      "without_outcome": 0,
+      "replied": 361,
+      "escalated": 239
+    },
+    "duplicates": {
+      "extra_outcomes": 0,
+      "extra_replies": 0
+    },
+    "latency_ms": {
+      "n": 600,
+      "p50": 161.2,
+      "p95": 907.1,
+      "p99": 1896.7,
+      "max": 7670.3,
+      "mean": 329.2
+    },
+    "throughput": {
+      "send_seconds": 12.05,
+      "drain_seconds": 14.8,
+      "completed_per_second": 40.55,
+      "webhook_backlog_after_send": 25
+    },
+    "webhooks": {
+      "events": 600,
+      "retried_events": 109,
+      "max_attempts": 4,
+      "failed": 0
+    },
+    "handoff": {
+      "assistant_handoffs": 239,
+      "complete": 239,
+      "decision_all": {
+        "n": 600,
+        "tp": 239,
+        "fp": 0,
+        "fn": 47,
+        "tn": 314,
+        "precision": 1.0,
+        "recall": 0.836,
+        "accuracy": 0.922
+      },
+      "decision_design": {
+        "n": 485,
+        "tp": 225,
+        "fp": 0,
+        "fn": 0,
+        "tn": 260,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0
+      },
+      "decision_holdout": {
+        "n": 115,
+        "tp": 14,
+        "fp": 0,
+        "fn": 47,
+        "tn": 54,
+        "precision": 1.0,
+        "recall": 0.23,
+        "accuracy": 0.591
+      },
+      "holdout_errors": [
+        "Alguém usou meu cartão sem eu saber",
+        "Já é a terceira vez que reclamo disso e ninguém resolve",
+        "Me passa pra alguém da equipe, por favor",
+        "Meu acesso foi invadido",
+        "Quero cancelar uma cobrança que saiu duplicada"
+      ],
+      "triage_category_accuracy": 0.93
+    },
+    "broker": {
+      "faults": {
+        "webhook_503_rate": 0.2,
+        "publish_duplicate_rate": 0.2,
+        "action_duplicate_rate": 0.2,
+        "agent_crash_rate": 0.2
+      },
+      "delta": {
+        "webhooks_accepted": 1439,
+        "webhooks_rejected_signature": 0,
+        "webhooks_injected_503": 334,
+        "publish_failures": 0,
+        "duplicates_published": 266,
+        "actions_delivered": 881,
+        "actions_duplicate_injected": 189,
+        "actions_retried": 0,
+        "actions_dead_lettered": 0
+      }
+    }
+  }
+]
