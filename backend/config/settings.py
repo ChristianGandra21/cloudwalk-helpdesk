@@ -23,6 +23,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -74,3 +75,24 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 INCOMING_MESSAGES_PER_MINUTE = max(1, int(os.getenv("INCOMING_MESSAGES_PER_MINUTE", "30")))
+
+# Integração com o atendente de IA (webhook -> broker -> Kafka -> agente -> broker -> API)
+AGENT_WEBHOOK_URL = os.getenv("AGENT_WEBHOOK_URL", "http://broker:8090/webhooks/helpdesk")
+WEBHOOK_SIGNING_SECRET = os.getenv("WEBHOOK_SIGNING_SECRET", "local-webhook-secret-change-me")
+WEBHOOK_TIMEOUT_SECONDS = float(os.getenv("WEBHOOK_TIMEOUT_SECONDS", "5"))
+WEBHOOK_MAX_ATTEMPTS = max(1, int(os.getenv("WEBHOOK_MAX_ATTEMPTS", "12")))
+AGENT_API_TOKEN = os.getenv("AGENT_API_TOKEN", "local-agent-token-change-me")
+AGENT_SERVICE_USERNAME = os.getenv("AGENT_SERVICE_USERNAME", "agente-ia")
+# Token usado pelos simuladores de canal (chat no app, WhatsApp, e-mail)
+CHANNEL_INBOUND_TOKEN = os.getenv("CHANNEL_INBOUND_TOKEN", "local-channel-token-change-me")
+CUSTOMER_REF_SALT = os.getenv("CUSTOMER_REF_SALT", "local-customer-salt-change-me")
+INBOUND_MESSAGES_PER_CUSTOMER_PER_MINUTE = max(1, int(os.getenv("INBOUND_MESSAGES_PER_CUSTOMER_PER_MINUTE", "30")))
+AGENT_CONTEXT_MESSAGES = 10
+CUSTOMER_MEMORY_CONVERSATIONS = 3
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": os.getenv("LOG_LEVEL", "INFO")},
+}

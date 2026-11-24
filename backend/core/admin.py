@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from core.models import AuditEntry, Conversation, Handoff, Message, OutboxEvent, ProcessedEvent, Queue, UserProfile
+from core.models import AuditEntry, Conversation, Customer, Handoff, Message, OutboxEvent, ProcessedEvent, Queue, UserProfile
 
 
 @admin.register(UserProfile)
@@ -39,8 +39,9 @@ class AuditEntryAdmin(admin.ModelAdmin):
 
 @admin.register(OutboxEvent)
 class OutboxEventAdmin(admin.ModelAdmin):
-    list_display = ("id", "topic", "created_at", "published_at", "attempts")
-    readonly_fields = ("id", "topic", "payload", "created_at", "published_at", "attempts", "last_error")
+    list_display = ("id", "topic", "created_at", "published_at", "attempts", "failed_at")
+    list_filter = ("topic",)
+    readonly_fields = ("id", "topic", "payload", "created_at", "published_at", "attempts", "last_error", "next_attempt_at", "failed_at")
 
     def has_add_permission(self, request):
         return False
@@ -70,12 +71,19 @@ class QueueAdmin(admin.ModelAdmin):
 
 @admin.register(Handoff)
 class HandoffAdmin(admin.ModelAdmin):
-    list_display = ("conversation", "status", "claimed_by", "requested_at")
-    list_filter = ("status",)
-    readonly_fields = ("id", "conversation", "summary", "context", "status", "claimed_by", "requested_at", "claimed_at", "completed_at")
+    list_display = ("conversation", "status", "requested_by", "claimed_by", "requested_at")
+    list_filter = ("status", "requested_by")
+    readonly_fields = ("id", "conversation", "summary", "context", "reason", "requested_by", "status", "claimed_by", "requested_at", "claimed_at", "completed_at")
 
     def has_add_permission(self, request):
         return False
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(Customer)
+class CustomerAdmin(admin.ModelAdmin):
+    list_display = ("display_name", "brand", "created_at")
+    list_filter = ("brand",)
+    readonly_fields = ("id", "brand", "ref_hash", "created_at")

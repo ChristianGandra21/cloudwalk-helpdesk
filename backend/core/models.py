@@ -53,6 +53,22 @@ class Queue(models.Model):
         return self.name
 
 
+class Customer(models.Model):
+    """Cliente sintético identificado por hash do identificador do canal (sem guardar o valor bruto)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    brand = models.CharField(max_length=100)
+    ref_hash = models.CharField(max_length=64)
+    display_name = models.CharField(max_length=120)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["brand", "ref_hash"], name="customer_brand_ref_unique")]
+
+    def __str__(self):
+        return f"{self.display_name} ({self.brand})"
+
+
 class Conversation(models.Model):
     class Channel(models.TextChoices):
         WHATSAPP = "whatsapp", "WhatsApp simulado"
@@ -71,6 +87,7 @@ class Conversation(models.Model):
         HUMAN = "human", "Analista humano"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    customer = models.ForeignKey(Customer, related_name="conversations", null=True, blank=True, on_delete=models.SET_NULL)
     customer_name = models.CharField(max_length=120)
     brand = models.CharField(max_length=100, default="CloudWalk")
     channel = models.CharField(max_length=20, choices=Channel.choices, default=Channel.WEB)
@@ -104,6 +121,7 @@ class Message(models.Model):
     author = models.CharField(max_length=12, choices=Author.choices, default=Author.CUSTOMER)
     content = models.TextField(max_length=4000)
     idempotency_key = models.UUIDField(null=True, blank=True, unique=True)
+    in_reply_to = models.UUIDField(null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -118,13 +136,20 @@ class OutboxEvent(models.Model):
     published_at = models.DateTimeField(null=True, blank=True)
     attempts = models.PositiveIntegerField(default=0)
     last_error = models.TextField(blank=True)
+    next_attempt_at = models.DateTimeField(null=True, blank=True)
+    failed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["created_at"]
-        indexes = [models.Index(fields=["published_at", "created_at"], name="core_outbox_pub_created_idx")]
+        indexes = [
+            models.Index(fields=["published_at", "created_at"], name="core_outbox_pub_created_idx"),
+            models.Index(fields=["published_at", "failed_at", "next_attempt_at"], name="core_outbox_due_idx"),
+        ]
 
 
 class ProcessedEvent(models.Model):
+    """Chave de idempotência de ações já aplicadas (ex.: action_id enviado pelo agente)."""
+
     id = models.UUIDField(primary_key=True, editable=False)
     processed_at = models.DateTimeField(auto_now_add=True)
 
@@ -151,6 +176,8 @@ class Handoff(models.Model):
     conversation = models.ForeignKey(Conversation, related_name="handoffs", on_delete=models.CASCADE)
     summary = models.TextField()
     context = models.JSONField(default=dict)
+    reason = models.TextField(blank=True)
+    requested_by = models.CharField(max_length=120, default="operator")
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
     claimed_by = models.CharField(max_length=120, blank=True)
     requested_at = models.DateTimeField(auto_now_add=True)

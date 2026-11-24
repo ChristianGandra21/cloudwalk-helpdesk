@@ -5,6 +5,7 @@ from core.views import (
     conversation_collection, conversation_detail, conversation_handoff,
     conversation_human_reply, conversation_messages, conversation_resolve,
     handoff_claim_view, handoff_collection, health, queue_collection, queue_detail,
+    agent_actions, channel_inbound, handoff_claim_next, operations_metrics,
 )
 
 urlpatterns = [
@@ -23,5 +24,9 @@ urlpatterns = [
     path("api/queues", queue_collection, name="queues"),
     path("api/queues/<uuid:queue_id>", queue_detail, name="queue-detail"),
     path("api/handoffs", handoff_collection, name="handoffs"),
+    path("api/handoffs/next", handoff_claim_next, name="handoff-claim-next"),
+    path("api/channels/<str:channel>/inbound", channel_inbound, name="channel-inbound"),
+    path("api/agent/actions", agent_actions, name="agent-actions"),
+    path("api/metrics", operations_metrics, name="metrics"),
     path("api/handoffs/<uuid:handoff_id>/claim", handoff_claim_view, name="handoff-claim"),
 ]
