@@ -5,6 +5,8 @@ from typing import Protocol
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from core.sanitization import redact_sensitive_data
+
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +60,7 @@ Deixe claro que o atendimento é simulado quando isso for relevante."""
         self.audit_metadata = {"provider": "groq", "model": self.model}
 
     def _messages(self, content, context):
+        content, _ = redact_sensitive_data(content)
         messages = [{"role": "system", "content": self.system_prompt}]
         history = (context or {}).get("messages", [])
         for item in history[-10:]:
@@ -70,12 +73,14 @@ Deixe claro que o atendimento é simulado quando isso for relevante."""
                 continue
             text = item.get("content")
             if isinstance(text, str) and text.strip():
-                messages.append({"role": role, "content": text[:4000]})
+                safe_text, _ = redact_sensitive_data(text)
+                messages.append({"role": role, "content": safe_text[:4000]})
         if not messages or messages[-1].get("role") != "user" or messages[-1].get("content") != content:
             messages.append({"role": "user", "content": content[:4000]})
         return messages
 
     def respond(self, content: str, *, context: dict | None = None) -> str:
+        content, _ = redact_sensitive_data(content)
         api_key = os.getenv("GROQ_API_KEY", "").strip()
         if not api_key:
             return self._fallback(content, context, "missing_api_key")

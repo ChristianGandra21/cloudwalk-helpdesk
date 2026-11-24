@@ -9,6 +9,8 @@ from django.core.exceptions import ValidationError
 from django.views.decorators.http import require_GET
 
 from core.models import Conversation, Handoff, Message, Queue, UserProfile
+from core.rate_limits import consume_incoming_message_slot
+from core.sanitization import redact_sensitive_data, redact_structure
 from core.services import (
     claim_handoff,
     enqueue_incoming_message,
@@ -45,20 +47,34 @@ def deny_unless_admin(request):
     return JsonResponse({"error": "Ação restrita a administradores."}, status=403)
 
 
+def deny_when_message_limit_reached(request):
+    allowed, retry_after = consume_incoming_message_slot(request.user)
+    if allowed:
+        return None
+    response = JsonResponse(
+        {"error": "Limite temporário de mensagens atingido.", "retry_after_seconds": retry_after},
+        status=429,
+    )
+    response["Retry-After"] = str(retry_after)
+    return response
+
+
 def serialize_message(message):
+    safe_content, _ = redact_sensitive_data(message.content)
     return {
         "id": str(message.id),
         "direction": message.direction,
         "author": message.author,
-        "content": message.content,
+        "content": safe_content,
         "created_at": message.created_at.isoformat(),
     }
 
 
 def serialize_conversation(conversation, include_details=True):
+    safe_customer_name, _ = redact_sensitive_data(conversation.customer_name)
     result = {
         "id": str(conversation.id),
-        "customer_name": conversation.customer_name,
+        "customer_name": safe_customer_name,
         "brand": conversation.brand,
         "channel": conversation.channel,
         "status": conversation.status,
@@ -75,23 +91,25 @@ def serialize_conversation(conversation, include_details=True):
     if include_details:
         result["messages"] = [serialize_message(message) for message in conversation.messages.all()]
         result["audit"] = [
-            {"action": entry.action, "details": entry.details, "created_at": entry.created_at.isoformat()}
+            {"action": entry.action, "details": redact_structure(entry.details)[0], "created_at": entry.created_at.isoformat()}
             for entry in conversation.audit_entries.all()
         ]
         handoff = conversation.handoffs.first()
         result["handoff"] = serialize_handoff(handoff) if handoff else None
     else:
         latest = conversation.messages.order_by("-created_at").first()
-        result["last_message"] = latest.content if latest else "Sem mensagens"
+        result["last_message"] = redact_sensitive_data(latest.content)[0] if latest else "Sem mensagens"
     return result
 
 
 def serialize_handoff(handoff):
+    safe_summary, _ = redact_sensitive_data(handoff.summary)
+    safe_context, _ = redact_structure(handoff.context)
     return {
         "id": str(handoff.id),
         "status": handoff.status,
-        "summary": handoff.summary,
-        "context": handoff.context,
+        "summary": safe_summary,
+        "context": safe_context,
         "claimed_by": handoff.claimed_by,
         "requested_at": handoff.requested_at.isoformat(),
     }
@@ -159,6 +177,9 @@ def conversation_collection(request):
     denied = deny_unless_admin(request)
     if denied:
         return denied
+    limited = deny_when_message_limit_reached(request)
+    if limited:
+        return limited
     data, error = parse_json(request)
     if error:
         return error
@@ -205,6 +226,9 @@ def conversation_messages(request, conversation_id):
         scoped_conversations(profile).get(pk=conversation_id)
     except (Conversation.DoesNotExist, ValueError):
         return JsonResponse({"error": "Conversa não encontrada."}, status=404)
+    limited = deny_when_message_limit_reached(request)
+    if limited:
+        return limited
     data, error = parse_json(request)
     if error:
         return error

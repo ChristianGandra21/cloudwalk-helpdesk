@@ -108,6 +108,7 @@ services:
       POSTGRES_PORT: "5432"
       REDPANDA_BROKERS: redpanda:9092
       ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-groq}
+      INCOMING_MESSAGES_PER_MINUTE: ${INCOMING_MESSAGES_PER_MINUTE:-30}
     command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
     ports:
       - "8000:8000"

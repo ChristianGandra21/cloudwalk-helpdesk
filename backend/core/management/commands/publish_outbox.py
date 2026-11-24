@@ -9,7 +9,8 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
-from core.models import OutboxEvent
+from core.models import AuditEntry, Message, OutboxEvent
+from core.sanitization import redact_sensitive_data
 
 logger = logging.getLogger(__name__)
 
@@ -45,10 +46,34 @@ class Command(BaseCommand):
                     .order_by("created_at")[:50]
                 )
                 for event in events:
+                    payload = event.payload
+                    original_content = payload.get("content")
+                    if isinstance(original_content, str):
+                        safe_content, categories = redact_sensitive_data(original_content)
+                        if categories:
+                            payload = {**payload, "content": safe_content}
+                            event.payload = payload
+                            event.save(update_fields=["payload"])
+                            message_id = payload.get("message_id")
+                            conversation_id = payload.get("conversation_id")
+                            if message_id and conversation_id:
+                                Message.objects.filter(
+                                    pk=message_id,
+                                    conversation_id=conversation_id,
+                                ).update(content=safe_content)
+                                AuditEntry.objects.create(
+                                    conversation_id=conversation_id,
+                                    action="message.sensitive_data_redacted",
+                                    details={
+                                        "message_id": str(message_id),
+                                        "categories": categories,
+                                        "source": "outbox_relay",
+                                    },
+                                )
                     producer.produce(
                         event.topic,
-                        key=str(event.payload.get("conversation_id", "")),
-                        value=json.dumps(event.payload, ensure_ascii=False),
+                        key=str(payload.get("conversation_id", "")),
+                        value=json.dumps(payload, ensure_ascii=False),
                     )
                     sent_ids.append(event.id)
                 remaining = producer.flush(10)

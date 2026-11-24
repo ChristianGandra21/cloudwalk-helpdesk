@@ -6,6 +6,27 @@ from django.utils import timezone
 from core.agents import get_responder
 from core.models import AuditEntry, Conversation, Handoff, Message, OutboxEvent, ProcessedEvent
 from core.routing import choose_queue, classify_message
+from core.sanitization import redact_sensitive_data
+
+
+def _enqueue_outgoing_message(conversation, message):
+    """Persist the channel-delivery event in the same transaction as its message."""
+    event_id = uuid.uuid4()
+    OutboxEvent.objects.create(
+        id=event_id,
+        topic="helpdesk.outgoing",
+        payload={
+            "event_id": str(event_id),
+            "event_type": "message.sent",
+            "occurred_at": timezone.now().isoformat(),
+            "conversation_id": str(conversation.id),
+            "message_id": str(message.id),
+            "content": message.content,
+            "channel": conversation.channel,
+            "brand": conversation.brand,
+            "author": message.author,
+        },
+    )
 
 
 def enqueue_incoming_message(*, content, idempotency_key, customer_name=None, brand=None, channel=None, conversation_id=None):
@@ -15,10 +36,12 @@ def enqueue_incoming_message(*, content, idempotency_key, customer_name=None, br
         if existing:
             return existing.conversation, existing, False
 
+    safe_content, redacted_categories = redact_sensitive_data(content)
+    safe_customer_name, name_categories = redact_sensitive_data(customer_name or "Cliente de demonstração")
     try:
         with transaction.atomic():
             brand = brand or "CloudWalk"
-            category, priority = classify_message(content)
+            category, priority = classify_message(safe_content)
             if conversation_id:
                 conversation = Conversation.objects.select_for_update().get(pk=conversation_id)
                 if conversation.status == Conversation.Status.RESOLVED:
@@ -33,7 +56,7 @@ def enqueue_incoming_message(*, content, idempotency_key, customer_name=None, br
                     priority = conversation.priority
             else:
                 conversation = Conversation.objects.create(
-                    customer_name=customer_name or "Cliente de demonstração",
+                    customer_name=safe_customer_name,
                     brand=brand,
                     channel=channel or Conversation.Channel.WEB,
                     category=category,
@@ -45,7 +68,7 @@ def enqueue_incoming_message(*, content, idempotency_key, customer_name=None, br
                 conversation=conversation,
                 direction=Message.Direction.INCOMING,
                 author=Message.Author.CUSTOMER,
-                content=content,
+                content=safe_content,
                 idempotency_key=idempotency_key,
             )
             conversation.updated_at = timezone.now()
@@ -55,6 +78,18 @@ def enqueue_incoming_message(*, content, idempotency_key, customer_name=None, br
                 action="message.received",
                 details={"message_id": str(message.id), "channel": conversation.channel, "brand": conversation.brand},
             )
+            if redacted_categories:
+                AuditEntry.objects.create(
+                    conversation=conversation,
+                    action="message.sensitive_data_redacted",
+                    details={"message_id": str(message.id), "categories": redacted_categories},
+                )
+            if name_categories:
+                AuditEntry.objects.create(
+                    conversation=conversation,
+                    action="conversation.customer_data_redacted",
+                    details={"categories": name_categories},
+                )
             AuditEntry.objects.create(
                 conversation=conversation,
                 action=("queue.retained_human" if conversation.assigned_to == Conversation.Assignee.HUMAN else
@@ -77,7 +112,7 @@ def enqueue_incoming_message(*, content, idempotency_key, customer_name=None, br
                     "occurred_at": timezone.now().isoformat(),
                     "conversation_id": str(conversation.id),
                     "message_id": str(message.id),
-                    "content": content,
+                    "content": safe_content,
                     "channel": conversation.channel,
                     "brand": conversation.brand,
                     "category": category,
@@ -124,7 +159,11 @@ def process_incoming_event(event):
         context["messages"].reverse()
 
     responder = get_responder()
-    reply = responder.respond(event["content"], context=context)
+    safe_content, _ = redact_sensitive_data(event["content"])
+    for item in context["messages"]:
+        item["content"], _ = redact_sensitive_data(item["content"])
+    reply = responder.respond(safe_content, context=context)
+    reply, reply_redactions = redact_sensitive_data(reply)
 
     with transaction.atomic():
         if ProcessedEvent.objects.filter(pk=event_id).exists():
@@ -146,6 +185,7 @@ def process_incoming_event(event):
             author=Message.Author.ASSISTANT,
             content=reply,
         )
+        _enqueue_outgoing_message(conversation, response)
         conversation.save(update_fields=["updated_at"])
         AuditEntry.objects.create(
             conversation=conversation,
@@ -157,36 +197,50 @@ def process_incoming_event(event):
                 **getattr(responder, "audit_metadata", {}),
             },
         )
+        if reply_redactions:
+            AuditEntry.objects.create(
+                conversation=conversation,
+                action="assistant.response_sensitive_data_redacted",
+                details={"message_id": str(response.id), "categories": reply_redactions},
+            )
         ProcessedEvent.objects.create(id=event_id)
     return True
 
 
-def build_handoff_context(conversation):
+def build_handoff_context(conversation, *, return_redactions=False):
     messages = list(conversation.messages.order_by("-created_at").values(
         "id", "direction", "author", "content", "created_at"
     )[:30])
     messages.reverse()
-    return {
+    categories = set()
+    safe_messages = []
+    for message in messages:
+        safe_content, redactions = redact_sensitive_data(message["content"])
+        categories.update(redactions)
+        safe_messages.append({
+            **message,
+            "id": str(message["id"]),
+            "content": safe_content,
+            "created_at": message["created_at"].isoformat(),
+        })
+    context = {
         "brand": conversation.brand,
         "channel": conversation.channel,
         "category": conversation.category,
         "priority": conversation.priority,
         "queue": conversation.assigned_queue.name if conversation.assigned_queue_id else None,
-        "messages": [
-            {
-                **message,
-                "id": str(message["id"]),
-                "created_at": message["created_at"].isoformat(),
-            }
-            for message in messages
-        ],
+        "messages": safe_messages,
     }
+    if return_redactions:
+        return context, sorted(categories)
+    return context
 
 
 def handoff_summary(context, reason):
     transcript = context["messages"]
     latest = [f"{'Cliente' if item['author'] == Message.Author.CUSTOMER else 'Atendimento'}: {item['content']}" for item in transcript[-6:]]
-    prefix = reason.strip() if reason and reason.strip() else "Solicitada análise humana."
+    safe_reason, _ = redact_sensitive_data(reason)
+    prefix = safe_reason.strip() if safe_reason and safe_reason.strip() else "Solicitada análise humana."
     return f"{prefix}\nMarca: {context['brand']} · Categoria: {context['category']} · Prioridade: {context['priority']}/5\nContexto recente:\n" + "\n".join(latest)
 
 
@@ -197,10 +251,12 @@ def request_handoff(*, conversation_id, reason=""):
             raise ValueError("A conversa já foi resolvida.")
         if conversation.assigned_to == Conversation.Assignee.HUMAN:
             raise ValueError("A conversa já está com a equipe humana.")
-        context = build_handoff_context(conversation)
+        context, redacted_categories = build_handoff_context(conversation, return_redactions=True)
+        safe_reason, reason_categories = redact_sensitive_data(reason)
+        redacted_categories = sorted(set(redacted_categories) | set(reason_categories))
         handoff = Handoff.objects.create(
             conversation=conversation,
-            summary=handoff_summary(context, reason),
+            summary=handoff_summary(context, safe_reason),
             context=context,
         )
         conversation.status = Conversation.Status.ESCALATED
@@ -217,6 +273,12 @@ def request_handoff(*, conversation_id, reason=""):
             action="handoff.requested",
             details={"handoff_id": str(handoff.id), "summary": handoff.summary, "queue": context["queue"]},
         )
+        if redacted_categories:
+            AuditEntry.objects.create(
+                conversation=conversation,
+                action="handoff.context_sensitive_data_redacted",
+                details={"handoff_id": str(handoff.id), "categories": redacted_categories},
+            )
         return handoff
 
 
@@ -245,6 +307,7 @@ def send_human_reply(*, conversation_id, content, analyst, idempotency_key=None)
         existing = Message.objects.filter(idempotency_key=idempotency_key).first()
         if existing:
             return existing, False
+    safe_content, redacted_categories = redact_sensitive_data(content)
     try:
         with transaction.atomic():
             conversation = Conversation.objects.select_for_update().get(pk=conversation_id)
@@ -254,15 +317,22 @@ def send_human_reply(*, conversation_id, content, analyst, idempotency_key=None)
                 conversation=conversation,
                 direction=Message.Direction.OUTGOING,
                 author=Message.Author.ANALYST,
-                content=content,
+                content=safe_content,
                 idempotency_key=idempotency_key,
             )
+            _enqueue_outgoing_message(conversation, message)
             conversation.save(update_fields=["updated_at"])
             AuditEntry.objects.create(
                 conversation=conversation,
                 action="analyst.replied",
                 details={"message_id": str(message.id), "analyst": analyst},
             )
+            if redacted_categories:
+                AuditEntry.objects.create(
+                    conversation=conversation,
+                    action="message.sensitive_data_redacted",
+                    details={"message_id": str(message.id), "categories": redacted_categories},
+                )
         return message, True
     except IntegrityError:
         if idempotency_key:

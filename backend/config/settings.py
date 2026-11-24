@@ -73,3 +73,4 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+INCOMING_MESSAGES_PER_MINUTE = max(1, int(os.getenv("INCOMING_MESSAGES_PER_MINUTE", "30")))

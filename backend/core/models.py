@@ -129,6 +129,18 @@ class ProcessedEvent(models.Model):
     processed_at = models.DateTimeField(auto_now_add=True)
 
 
+class IncomingMessageWindow(models.Model):
+    actor_hash = models.CharField(max_length=64)
+    window_start = models.DateTimeField()
+    request_count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["actor_hash", "window_start"], name="incoming_msg_window_unique"),
+        ]
+        indexes = [models.Index(fields=["window_start"], name="incoming_msg_window_start_idx")]
+
+
 class Handoff(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "Pendente"
