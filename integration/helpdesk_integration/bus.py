@@ -8,6 +8,7 @@ Semântica exigida pelos consumidores: at-least-once.
 
 from __future__ import annotations
 
+import logging
 import os
 import threading
 import zlib
@@ -34,6 +35,9 @@ class Consumer(Protocol):
 class Bus(Protocol):
     def produce(self, topic: str, key: str | None, value: bytes, timeout: float = 10.0) -> None: ...
     def consumer(self, group: str, topics: list[str], member: int = 0, members: int = 1) -> Consumer: ...
+
+
+logger = logging.getLogger("bus")
 
 
 class BusError(RuntimeError):
@@ -94,8 +98,14 @@ class _KafkaConsumer:
         message = self._consumer.poll(timeout)
         if message is None:
             return None
-        if message.error():
-            raise BusError(str(message.error()))
+        error = message.error()
+        if error:
+            # Erros transitórios (broker reiniciando, tópico ainda não criado, rebalance) são
+            # reportados como eventos pelo librdkafka e se resolvem sozinhos: não derrubam o consumidor.
+            if error.fatal():
+                raise BusError(str(error))
+            logger.warning("Aviso do Kafka (transitório): %s", error)
+            return None
         return BusMessage(message.topic(), message.partition(), message.offset(), message.key(), message.value())
 
     def commit(self, message):

@@ -19,8 +19,12 @@ def main():
     logger.info("Atendente de IA (mock) com %s consumidor(es) em helpdesk.incoming; falhas injetadas: %s", workers, faults.as_dict())
     try:
         while True:
-            time.sleep(60)
-            logger.info("estatísticas: %s", [agent.stats for agent in agents])
+            time.sleep(15)
+            if not all(agent._thread.is_alive() for agent in agents):
+                # Deixa o Docker reiniciar o serviço em vez de ficar "vivo" sem consumir.
+                logger.error("Um consumidor do agente parou; encerrando para reinício.")
+                raise SystemExit(1)
+            logger.debug("estatísticas: %s", [agent.stats for agent in agents])
     except KeyboardInterrupt:
         for agent in agents:
             agent.stop()

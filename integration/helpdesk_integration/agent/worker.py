@@ -106,7 +106,12 @@ class AgentWorker:
         consumer = self.bus.consumer(self.group, [TOPIC_INCOMING], member=self.member, members=self.members)
         try:
             while not self._stop.is_set():
-                message = consumer.poll(poll_timeout)
+                try:
+                    message = consumer.poll(poll_timeout)
+                except BusError as error:
+                    logger.error("Falha ao ler do Kafka (%s); nova tentativa em 2 s.", error)
+                    self._stop.wait(2.0)
+                    continue
                 if message is None:
                     continue
                 try:

@@ -141,7 +141,12 @@ class Broker:
         attempts = 0
         try:
             while not self._stop.is_set():
-                message = consumer.poll(poll_timeout)
+                try:
+                    message = consumer.poll(poll_timeout)
+                except BusError as error:
+                    logger.error("Falha ao ler do Kafka (%s); nova tentativa em 2 s.", error)
+                    self._stop.wait(2.0)
+                    continue
                 if message is None:
                     continue
                 outcome = self.deliver_action(message.value)
@@ -249,7 +254,10 @@ def main():
                 config.port, config.helpdesk_url, config.faults.as_dict())
     try:
         while True:
-            time.sleep(3600)
+            time.sleep(15)
+            if not all(thread.is_alive() for thread in broker._threads):
+                logger.error("Uma thread do broker parou; encerrando para reinício.")
+                raise SystemExit(1)
     except KeyboardInterrupt:
         broker.stop()
 

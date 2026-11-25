@@ -216,3 +216,33 @@ def test_agent_sends_invalid_events_to_dead_letter():
     agent.handle(message)
     assert len(bus.messages(TOPIC_DEAD_LETTER)) == 1
     assert agent.stats["invalid"] == 1
+
+
+def test_consumers_survive_poll_errors():
+    """Um erro de leitura do Kafka não pode matar a thread do agente nem a do relay de ações."""
+    class FlakyBus(MemoryBus):
+        def consumer(self, group, topics, member=0, members=1):
+            inner = super().consumer(group, topics, member, members)
+            state = {"failed": False}
+            original = inner.poll
+
+            def poll(timeout):
+                if not state["failed"]:
+                    state["failed"] = True
+                    raise BusError("broker reiniciando")
+                return original(timeout)
+
+            inner.poll = poll
+            return inner
+
+    import time
+
+    bus = FlakyBus(partitions=1)
+    data = event()
+    bus.produce(TOPIC_INCOMING, data["conversation_id"], json.dumps(data).encode())
+    agent = AgentWorker(bus).start()
+    deadline = time.time() + 6
+    while time.time() < deadline and not bus.messages(TOPIC_AGENT_ACTIONS):
+        time.sleep(0.05)
+    agent.stop()
+    assert len(bus.messages(TOPIC_AGENT_ACTIONS)) == 1
